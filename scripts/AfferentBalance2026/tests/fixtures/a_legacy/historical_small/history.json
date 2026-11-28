@@ -1,0 +1,626 @@
+{
+  "scope": "All six reachable commits affecting experiments; adjacent preparation and launch sources included per version.",
+  "versions": [
+    {
+      "commit": "ee2162e74cee490beff946904d9441baa41d5582",
+      "date": "2026-10-17T18:21:18+03:00",
+      "subject": "Afferents stabity control",
+      "files": {
+        "experiments/core/cases.py": {
+          "sha256": "525b5a40211ac7bd9bc3c143027b23aaca991a7f52dd3d39c9296c4162d56d76",
+          "git_blob": "792359ef6e2bf31d0a0e6c57419da6b179db1ef4"
+        },
+        "experiments/core/config.py": {
+          "sha256": "121db8e3e651df11739a04f0444dba9eeb2412db45d3ba3a06067316a3d0f07d",
+          "git_blob": "51a0e2ac28672e076679a7f2416eb5af8abf1b53"
+        },
+        "experiments/core/dynamics.py": {
+          "sha256": "d554ecbda4606a7293a199e54ab9169812ebc8bfa31062ffd904435bd2581acf",
+          "git_blob": "bca5a4242be101805feabfc1c3c0073518beb869"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "c6001d3a833084bdb01d437c2a8c3f45be0fb11ebfc49e3483651d264c14a8ab",
+          "git_blob": "52716223a38af3d98571a31a75a836e9b91f6dd9"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "50283bbc5cc54fce56bf2c692c277fbae9e1e1c55b71bca5aa71cb75a95b3117",
+          "git_blob": "b7cc007c470b342c62d3e7971428aa2e9a3c75cb"
+        },
+        "experiments/core/run.py": {
+          "sha256": "7a08b52edcb98b1badf1201cd08f38b3c92027633e7c324e3b27fc5a8f3aac08",
+          "git_blob": "cfc34cdcd23c5ff0b66a0cf0bec69d73d2f0e427"
+        },
+        "experiments/equilibrium/source/run_experiment.py": {
+          "sha256": "55cc6509a4e635fed55831ace596799aea23bb500da52a20f4d82a1c12a855cc",
+          "git_blob": "15ad874669d4f30579dc82dc1b76285dd39926fa"
+        },
+        "experiments/core/sweep.py": {
+          "sha256": "195e24fae950245873da651263d497f83f75e1676c40716e2bddc6f3eeb91b5a",
+          "git_blob": "4ac131eb1b3978f5ef072895c5762802b72b3733"
+        },
+        "experiments/core/sweep_analysis.py": {
+          "sha256": "3f5b7d0dbe9e98c691db2a67258c430cdc561787701d649307806e0827e630a2",
+          "git_blob": "5369459a70ea603228c168f7452fa52f74b55888"
+        },
+        "experiments/core/population.py": {
+          "sha256": "9b363878432c941d28d956bc9e9fb17b961f12b19ad277d579506b2b68260fab",
+          "git_blob": "a1840830429260dcf4c6e6926d181693e1a61cd6"
+        }
+      },
+      "A_balance_config_present": false,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    },
+    {
+      "commit": "54c0e7923a7e8a61ae432f8cef905234473fb08f",
+      "date": "2026-10-21T19:52:44+03:00",
+      "subject": "Refactor A/B/C afferent experiments for full-range balance training",
+      "files": {
+        "experiments/A_balance/README.md": {
+          "sha256": "c4b7b13be6554c661316ff29b14c298e409c92d78dd4635470c3e9545b024478",
+          "git_blob": "00c434fd28d3e8e1bdbdb2ecf1552333fcf976f9"
+        },
+        "experiments/A_balance/genome_cfg.json": {
+          "sha256": "526f900d681965328ccbcf53a48d3054c6ac2903817e84abb9c3b96a2b754f35",
+          "git_blob": "c548c9216d71e9baa87e2c02cf64520819aff5fe"
+        },
+        "experiments/A_balance/run_experiment.py": {
+          "sha256": "32d7475d7e1f1fa47a58607062e0dc7138c7e30a16f0852214585c3b26966b80",
+          "git_blob": "0283043127bcb410672d9e46548b7c089c8eca2e"
+        },
+        "experiments/A_balance/run_sweep.py": {
+          "sha256": "6f6ee42cd34fad5fda4cb7edd4c31ddb8f87c36904f268c3d91cc65ac5b558c2",
+          "git_blob": "47af5aced170c078edf18721c62ab66cc0c40af1"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "3c728a4893d01c09c14e992f792eaf9312ca2c57c878b8aeba9cc26e1b4a4b3a",
+          "git_blob": "a7c3057af31add1a00cb25d844524e5071f8a99a"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "0b0bf88aeb8f60f455cdf36c6eacedff708263b64221325721b173af024b6e06",
+          "git_blob": "c33724d99a61f889f019bebf1956370cb1090d79"
+        },
+        "experiments/core/run.py": {
+          "sha256": "e92a350f06dc46710b4c85e72ad22ebf50b3e4b936edca53173bf04ff1ccd4b1",
+          "git_blob": "086a488e5eec2b9455eaf91eb574f46dfdbb3841"
+        },
+        "experiments/simulation.py": {
+          "sha256": "a402a3a62ee8519d55396cdebfbd753ed8eefe218b825c4d8bf9527f21086d60",
+          "git_blob": "4993e9e3cbe876c589be29aa01f985ccef54ac89"
+        },
+        "recompute_unscaled.py": {
+          "sha256": "cf7002efae29c806555df7f644d4f59da6bcd056a0213bd26284bb8c2678ef94",
+          "git_blob": "b3e6e244af40977d6163641759e8aa95f51709bb"
+        }
+      },
+      "initial_parameter_values": {
+        "neurons.a.0": 0.1,
+        "neurons.a.1": 0.1,
+        "neurons.b.0": 0.2,
+        "neurons.b.1": 0.2,
+        "neurons.c.0": -65,
+        "neurons.c.1": -65,
+        "neurons.d.0": 2,
+        "neurons.d.1": 2,
+        "synapses.W.0.0": 0,
+        "synapses.W.0.1": -0.1,
+        "synapses.W.1.0": -0.1,
+        "synapses.W.1.1": 0,
+        "synapses.tau_ms.0.0": 20,
+        "synapses.tau_ms.0.1": 20,
+        "synapses.tau_ms.1.0": 20,
+        "synapses.tau_ms.1.1": 20,
+        "muscles.flexor.w": 0.15,
+        "muscles.flexor.N": 2,
+        "muscles.flexor.A": 0.0074,
+        "muscles.flexor.tau_c": 20,
+        "muscles.flexor.tau_1": 20,
+        "muscles.flexor.m": 2.5,
+        "muscles.flexor.k": 0.75,
+        "muscles.extensor.w": 0.15,
+        "muscles.extensor.N": 2,
+        "muscles.extensor.A": 0.0074,
+        "muscles.extensor.tau_c": 20,
+        "muscles.extensor.tau_1": 20,
+        "muscles.extensor.m": 2.5,
+        "muscles.extensor.k": 0.75,
+        "feedback.Q_aff.0.Ia_F": -40,
+        "feedback.Q_aff.0.II_F": -600,
+        "feedback.Q_aff.0.Ib_F": -1,
+        "feedback.Q_aff.0.Ia_E": 40,
+        "feedback.Q_aff.0.II_E": 600,
+        "feedback.Q_aff.0.Ib_E": 0,
+        "feedback.Q_aff.1.Ia_F": 40,
+        "feedback.Q_aff.1.II_F": 600,
+        "feedback.Q_aff.1.Ib_F": 0,
+        "feedback.Q_aff.1.Ia_E": -40,
+        "feedback.Q_aff.1.II_E": -600,
+        "feedback.Q_aff.1.Ib_E": -1,
+        "feedback.L_th.0": 0.20615528128088303,
+        "feedback.L_th.1": 0.20615528128088303,
+        "feedback.F_th.0": 3.38,
+        "feedback.F_th.1": 3.38,
+        "geometry.a1": 0.2,
+        "geometry.a2": 0.05,
+        "output.P.0.0": 1.0,
+        "output.P.0.1": 0.0,
+        "output.P.1.0": 0.0,
+        "output.P.1.1": 1.0
+      },
+      "mutable_parameters": 50,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    },
+    {
+      "commit": "bbd29bf0ad762461ed6dea07726c8edf68241de0",
+      "date": "2026-10-26T18:32:37+03:00",
+      "subject": "Fix tensile muscle torque signs in limb and accelerated dynamics",
+      "files": {
+        "experiments/A_balance/README.md": {
+          "sha256": "c4b7b13be6554c661316ff29b14c298e409c92d78dd4635470c3e9545b024478",
+          "git_blob": "00c434fd28d3e8e1bdbdb2ecf1552333fcf976f9"
+        },
+        "experiments/A_balance/genome_cfg.json": {
+          "sha256": "526f900d681965328ccbcf53a48d3054c6ac2903817e84abb9c3b96a2b754f35",
+          "git_blob": "c548c9216d71e9baa87e2c02cf64520819aff5fe"
+        },
+        "experiments/A_balance/run_experiment.py": {
+          "sha256": "32d7475d7e1f1fa47a58607062e0dc7138c7e30a16f0852214585c3b26966b80",
+          "git_blob": "0283043127bcb410672d9e46548b7c089c8eca2e"
+        },
+        "experiments/A_balance/run_sweep.py": {
+          "sha256": "6f6ee42cd34fad5fda4cb7edd4c31ddb8f87c36904f268c3d91cc65ac5b558c2",
+          "git_blob": "47af5aced170c078edf18721c62ab66cc0c40af1"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "3c728a4893d01c09c14e992f792eaf9312ca2c57c878b8aeba9cc26e1b4a4b3a",
+          "git_blob": "a7c3057af31add1a00cb25d844524e5071f8a99a"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "0b0bf88aeb8f60f455cdf36c6eacedff708263b64221325721b173af024b6e06",
+          "git_blob": "c33724d99a61f889f019bebf1956370cb1090d79"
+        },
+        "experiments/core/run.py": {
+          "sha256": "e92a350f06dc46710b4c85e72ad22ebf50b3e4b936edca53173bf04ff1ccd4b1",
+          "git_blob": "086a488e5eec2b9455eaf91eb574f46dfdbb3841"
+        },
+        "experiments/simulation.py": {
+          "sha256": "4a62e2a87d4895e0d623960a418c23f590501fb8a09c3c9f934986c6ed127cf7",
+          "git_blob": "1a073684916e8b37cd4ca3eb1ba2a1556cf1b0b7"
+        },
+        "recompute_unscaled.py": {
+          "sha256": "cf7002efae29c806555df7f644d4f59da6bcd056a0213bd26284bb8c2678ef94",
+          "git_blob": "b3e6e244af40977d6163641759e8aa95f51709bb"
+        }
+      },
+      "initial_parameter_values": {
+        "neurons.a.0": 0.1,
+        "neurons.a.1": 0.1,
+        "neurons.b.0": 0.2,
+        "neurons.b.1": 0.2,
+        "neurons.c.0": -65,
+        "neurons.c.1": -65,
+        "neurons.d.0": 2,
+        "neurons.d.1": 2,
+        "synapses.W.0.0": 0,
+        "synapses.W.0.1": -0.1,
+        "synapses.W.1.0": -0.1,
+        "synapses.W.1.1": 0,
+        "synapses.tau_ms.0.0": 20,
+        "synapses.tau_ms.0.1": 20,
+        "synapses.tau_ms.1.0": 20,
+        "synapses.tau_ms.1.1": 20,
+        "muscles.flexor.w": 0.15,
+        "muscles.flexor.N": 2,
+        "muscles.flexor.A": 0.0074,
+        "muscles.flexor.tau_c": 20,
+        "muscles.flexor.tau_1": 20,
+        "muscles.flexor.m": 2.5,
+        "muscles.flexor.k": 0.75,
+        "muscles.extensor.w": 0.15,
+        "muscles.extensor.N": 2,
+        "muscles.extensor.A": 0.0074,
+        "muscles.extensor.tau_c": 20,
+        "muscles.extensor.tau_1": 20,
+        "muscles.extensor.m": 2.5,
+        "muscles.extensor.k": 0.75,
+        "feedback.Q_aff.0.Ia_F": -40,
+        "feedback.Q_aff.0.II_F": -600,
+        "feedback.Q_aff.0.Ib_F": -1,
+        "feedback.Q_aff.0.Ia_E": 40,
+        "feedback.Q_aff.0.II_E": 600,
+        "feedback.Q_aff.0.Ib_E": 0,
+        "feedback.Q_aff.1.Ia_F": 40,
+        "feedback.Q_aff.1.II_F": 600,
+        "feedback.Q_aff.1.Ib_F": 0,
+        "feedback.Q_aff.1.Ia_E": -40,
+        "feedback.Q_aff.1.II_E": -600,
+        "feedback.Q_aff.1.Ib_E": -1,
+        "feedback.L_th.0": 0.20615528128088303,
+        "feedback.L_th.1": 0.20615528128088303,
+        "feedback.F_th.0": 3.38,
+        "feedback.F_th.1": 3.38,
+        "geometry.a1": 0.2,
+        "geometry.a2": 0.05,
+        "output.P.0.0": 1.0,
+        "output.P.0.1": 0.0,
+        "output.P.1.0": 0.0,
+        "output.P.1.1": 1.0
+      },
+      "mutable_parameters": 50,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    },
+    {
+      "commit": "49dbf552e99daa906e1d180a56df1b30758c629e",
+      "date": "2026-10-27T19:58:57+03:00",
+      "subject": "Expand afferent control experiments and document project structure",
+      "files": {
+        "experiments/A_balance/README.md": {
+          "sha256": "8d8f17db927a7779496d110b02a47fa944947306c0c530d44eb1203dae5ad8da",
+          "git_blob": "1bd7469fdf2121f64057383851b990e45be97a56"
+        },
+        "experiments/A_balance/genome_cfg.json": {
+          "sha256": "c230a48072027c649cfdd91212fd5ae61f44fc0e5199451d2ce388fb6960b0bb",
+          "git_blob": "8c4490b46835114d65c99f4d916efbd488cc185c"
+        },
+        "experiments/A_balance/run_experiment.py": {
+          "sha256": "32d7475d7e1f1fa47a58607062e0dc7138c7e30a16f0852214585c3b26966b80",
+          "git_blob": "0283043127bcb410672d9e46548b7c089c8eca2e"
+        },
+        "experiments/A_balance/run_sweep.py": {
+          "sha256": "6f6ee42cd34fad5fda4cb7edd4c31ddb8f87c36904f268c3d91cc65ac5b558c2",
+          "git_blob": "47af5aced170c078edf18721c62ab66cc0c40af1"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "106f2ffe840e7b318daf808c686e6644b5bf021095ccbc1bd09cb5f26bad9fa3",
+          "git_blob": "1ad89e03777f480bba09c2f72381159f931e798d"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "99d74da201c42e471b8c8356baf73bb7e6747d8a741c97a8cfcff7ec79ef7748",
+          "git_blob": "a13f567cc15d960f88308666f5c28bb597103229"
+        },
+        "experiments/core/run.py": {
+          "sha256": "e92a350f06dc46710b4c85e72ad22ebf50b3e4b936edca53173bf04ff1ccd4b1",
+          "git_blob": "086a488e5eec2b9455eaf91eb574f46dfdbb3841"
+        },
+        "experiments/simulation.py": {
+          "sha256": "8256ace4f1643d83b1029e47cedaae8a268b9f9eb046269e7dabc2fb3f2b1731",
+          "git_blob": "42ca9a59f76193956fac8b7a9dbbae34c5c943f1"
+        },
+        "tools/prepare_muscle_times.py": {
+          "sha256": "3e2d85cc6290f7fb57d1c0311f4db2d8b9f57cbc25f65cfbed02dd80718f290a",
+          "git_blob": "d5775612deb36a6e0e8013ac95d5d49d9a2f5c79"
+        },
+        "tools/retrain_tensile.py": {
+          "sha256": "c3284d77285fb483693c776c83a53e47d01f50377804bf73d9869a7bcc139a7b",
+          "git_blob": "d90848cd13a66d1e6952a71c0d666ec691786d47"
+        }
+      },
+      "initial_parameter_values": {
+        "neurons.a.0": 0.1,
+        "neurons.a.1": 0.1,
+        "neurons.b.0": 0.2,
+        "neurons.b.1": 0.2,
+        "neurons.c.0": -65,
+        "neurons.c.1": -65,
+        "neurons.d.0": 2,
+        "neurons.d.1": 2,
+        "synapses.W.0.0": 0,
+        "synapses.W.0.1": -0.1,
+        "synapses.W.1.0": -0.1,
+        "synapses.W.1.1": 0,
+        "synapses.tau_ms.0.0": 20,
+        "synapses.tau_ms.0.1": 20,
+        "synapses.tau_ms.1.0": 20,
+        "synapses.tau_ms.1.1": 20,
+        "muscles.flexor.w": 0.15,
+        "muscles.flexor.N": 2,
+        "muscles.flexor.A": 0.37,
+        "muscles.flexor.tau_c": 71.0,
+        "muscles.flexor.tau_1": 130.0,
+        "muscles.flexor.m": 2.5,
+        "muscles.flexor.k": 0.75,
+        "muscles.extensor.w": 0.15,
+        "muscles.extensor.N": 2,
+        "muscles.extensor.A": 0.37,
+        "muscles.extensor.tau_c": 71.0,
+        "muscles.extensor.tau_1": 130.0,
+        "muscles.extensor.m": 2.5,
+        "muscles.extensor.k": 0.75,
+        "feedback.Q_aff.0.Ia_F": -40,
+        "feedback.Q_aff.0.II_F": -600,
+        "feedback.Q_aff.0.Ib_F": -1,
+        "feedback.Q_aff.0.Ia_E": 40,
+        "feedback.Q_aff.0.II_E": 600,
+        "feedback.Q_aff.0.Ib_E": 0,
+        "feedback.Q_aff.1.Ia_F": 40,
+        "feedback.Q_aff.1.II_F": 600,
+        "feedback.Q_aff.1.Ib_F": 0,
+        "feedback.Q_aff.1.Ia_E": -40,
+        "feedback.Q_aff.1.II_E": -600,
+        "feedback.Q_aff.1.Ib_E": -1,
+        "feedback.L_th.0": 0.20615528128088303,
+        "feedback.L_th.1": 0.20615528128088303,
+        "feedback.F_th.0": 3.38,
+        "feedback.F_th.1": 3.38,
+        "geometry.a1": 0.2,
+        "geometry.a2": 0.05,
+        "output.P.0.0": 1.0,
+        "output.P.0.1": 0.0,
+        "output.P.1.0": 0.0,
+        "output.P.1.1": 1.0
+      },
+      "mutable_parameters": 48,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    },
+    {
+      "commit": "7a92608b0fffd4372a73a818ad9ac63bd58eeae2",
+      "date": "2026-11-16T18:00:55+03:00",
+      "subject": "Publish standalone afferent sources and constrained genome snapshot",
+      "files": {
+        "configs/presets/A_balance_tau50_v1.json": {
+          "sha256": "48656229c97a49ee62c0c0bd6a2e5b84123c7b8ccc5df47949843a4032f1cf03",
+          "git_blob": "9c2c3feb422b427ab807b43a851647b54e8dc82b"
+        },
+        "experiments/core/config.py": {
+          "sha256": "b0ef0bc4182b24c7c63a6ac535b8ea20a6d78e439b0a94c4d588c51ae9aed30b",
+          "git_blob": "5c048e58f07b2524c8e40e602f063adb70758e51"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "106f2ffe840e7b318daf808c686e6644b5bf021095ccbc1bd09cb5f26bad9fa3",
+          "git_blob": "1ad89e03777f480bba09c2f72381159f931e798d"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "2d41fc97ba62dc5bdb6f5aa98fd615258081e5287e0cec71733cdd636dc6a4a5",
+          "git_blob": "99b6e0d1eb036ca51dfb8d6721898f48a2a81400"
+        },
+        "experiments/core/run.py": {
+          "sha256": "151b97608b4432604ba14d66f11cb62cf80ed210c2ece3c82bc39ae7c022ad84",
+          "git_blob": "76e69fd33b19673573efec3997098d276554f9e6"
+        },
+        "experiments/simulation.py": {
+          "sha256": "8256ace4f1643d83b1029e47cedaae8a268b9f9eb046269e7dabc2fb3f2b1731",
+          "git_blob": "42ca9a59f76193956fac8b7a9dbbae34c5c943f1"
+        },
+        "tools/prepare_muscle_times.py": {
+          "sha256": "3e2d85cc6290f7fb57d1c0311f4db2d8b9f57cbc25f65cfbed02dd80718f290a",
+          "git_blob": "d5775612deb36a6e0e8013ac95d5d49d9a2f5c79"
+        },
+        "tools/retrain_tensile.py": {
+          "sha256": "b2a8e5fc58a71038063e4a6661118c312aabb7a815a790cea6b1b4e3c781ed69",
+          "git_blob": "0ec105f1d70a973c54199c8d9348753143844d8c"
+        }
+      },
+      "initial_parameter_values": {
+        "neurons.a.0": 0.1,
+        "neurons.a.1": 0.1,
+        "neurons.b.0": 0.2,
+        "neurons.b.1": 0.2,
+        "neurons.c.0": -65,
+        "neurons.c.1": -65,
+        "neurons.d.0": 2,
+        "neurons.d.1": 2,
+        "synapses.W.0.0": 0,
+        "synapses.W.0.1": -0.1,
+        "synapses.W.1.0": -0.1,
+        "synapses.W.1.1": 0,
+        "synapses.tau_ms.0.0": 20,
+        "synapses.tau_ms.0.1": 20,
+        "synapses.tau_ms.1.0": 20,
+        "synapses.tau_ms.1.1": 20,
+        "muscles.flexor.w": 0.15,
+        "muscles.flexor.N": 2,
+        "muscles.flexor.A": 0.37,
+        "muscles.flexor.tau_c": 71.0,
+        "muscles.flexor.tau_1": 130.0,
+        "muscles.flexor.m": 2.5,
+        "muscles.flexor.k": 0.75,
+        "muscles.extensor.w": 0.15,
+        "muscles.extensor.N": 2,
+        "muscles.extensor.A": 0.37,
+        "muscles.extensor.tau_c": 71.0,
+        "muscles.extensor.tau_1": 130.0,
+        "muscles.extensor.m": 2.5,
+        "muscles.extensor.k": 0.75,
+        "feedback.Q_aff.0.Ia_F": -40,
+        "feedback.Q_aff.0.II_F": -600,
+        "feedback.Q_aff.0.Ib_F": -1,
+        "feedback.Q_aff.0.Ia_E": 40,
+        "feedback.Q_aff.0.II_E": 600,
+        "feedback.Q_aff.0.Ib_E": 0,
+        "feedback.Q_aff.1.Ia_F": 40,
+        "feedback.Q_aff.1.II_F": 600,
+        "feedback.Q_aff.1.Ib_F": 0,
+        "feedback.Q_aff.1.Ia_E": -40,
+        "feedback.Q_aff.1.II_E": -600,
+        "feedback.Q_aff.1.Ib_E": -1,
+        "feedback.L_th.0": 0.20615528128088303,
+        "feedback.L_th.1": 0.20615528128088303,
+        "feedback.F_th.0": 3.38,
+        "feedback.F_th.1": 3.38,
+        "geometry.a1": 0.2,
+        "geometry.a2": 0.05,
+        "output.P.0.0": 1.0,
+        "output.P.0.1": 0.0,
+        "output.P.1.0": 0.0,
+        "output.P.1.1": 1.0
+      },
+      "mutable_parameters": 48,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    },
+    {
+      "commit": "ca26bb13d5cdbd78c62550a139fc84cff196baed",
+      "date": "2026-11-18T10:33:48+03:00",
+      "subject": "upd afferents2026",
+      "files": {
+        "configs/presets/A_balance_tau50_v1.json": {
+          "sha256": "48656229c97a49ee62c0c0bd6a2e5b84123c7b8ccc5df47949843a4032f1cf03",
+          "git_blob": "9c2c3feb422b427ab807b43a851647b54e8dc82b"
+        },
+        "experiments/core/config.py": {
+          "sha256": "b0ef0bc4182b24c7c63a6ac535b8ea20a6d78e439b0a94c4d588c51ae9aed30b",
+          "git_blob": "5c048e58f07b2524c8e40e602f063adb70758e51"
+        },
+        "experiments/core/evolution.py": {
+          "sha256": "106f2ffe840e7b318daf808c686e6644b5bf021095ccbc1bd09cb5f26bad9fa3",
+          "git_blob": "1ad89e03777f480bba09c2f72381159f931e798d"
+        },
+        "experiments/core/genome.py": {
+          "sha256": "2d41fc97ba62dc5bdb6f5aa98fd615258081e5287e0cec71733cdd636dc6a4a5",
+          "git_blob": "99b6e0d1eb036ca51dfb8d6721898f48a2a81400"
+        },
+        "experiments/core/run.py": {
+          "sha256": "151b97608b4432604ba14d66f11cb62cf80ed210c2ece3c82bc39ae7c022ad84",
+          "git_blob": "76e69fd33b19673573efec3997098d276554f9e6"
+        },
+        "experiments/simulation.py": {
+          "sha256": "8256ace4f1643d83b1029e47cedaae8a268b9f9eb046269e7dabc2fb3f2b1731",
+          "git_blob": "42ca9a59f76193956fac8b7a9dbbae34c5c943f1"
+        },
+        "tools/prepare_muscle_times.py": {
+          "sha256": "3e2d85cc6290f7fb57d1c0311f4db2d8b9f57cbc25f65cfbed02dd80718f290a",
+          "git_blob": "d5775612deb36a6e0e8013ac95d5d49d9a2f5c79"
+        },
+        "tools/retrain_tensile.py": {
+          "sha256": "b2a8e5fc58a71038063e4a6661118c312aabb7a815a790cea6b1b4e3c781ed69",
+          "git_blob": "0ec105f1d70a973c54199c8d9348753143844d8c"
+        }
+      },
+      "initial_parameter_values": {
+        "neurons.a.0": 0.1,
+        "neurons.a.1": 0.1,
+        "neurons.b.0": 0.2,
+        "neurons.b.1": 0.2,
+        "neurons.c.0": -65,
+        "neurons.c.1": -65,
+        "neurons.d.0": 2,
+        "neurons.d.1": 2,
+        "synapses.W.0.0": 0,
+        "synapses.W.0.1": -0.1,
+        "synapses.W.1.0": -0.1,
+        "synapses.W.1.1": 0,
+        "synapses.tau_ms.0.0": 20,
+        "synapses.tau_ms.0.1": 20,
+        "synapses.tau_ms.1.0": 20,
+        "synapses.tau_ms.1.1": 20,
+        "muscles.flexor.w": 0.15,
+        "muscles.flexor.N": 2,
+        "muscles.flexor.A": 0.37,
+        "muscles.flexor.tau_c": 71.0,
+        "muscles.flexor.tau_1": 130.0,
+        "muscles.flexor.m": 2.5,
+        "muscles.flexor.k": 0.75,
+        "muscles.extensor.w": 0.15,
+        "muscles.extensor.N": 2,
+        "muscles.extensor.A": 0.37,
+        "muscles.extensor.tau_c": 71.0,
+        "muscles.extensor.tau_1": 130.0,
+        "muscles.extensor.m": 2.5,
+        "muscles.extensor.k": 0.75,
+        "feedback.Q_aff.0.Ia_F": -40,
+        "feedback.Q_aff.0.II_F": -600,
+        "feedback.Q_aff.0.Ib_F": -1,
+        "feedback.Q_aff.0.Ia_E": 40,
+        "feedback.Q_aff.0.II_E": 600,
+        "feedback.Q_aff.0.Ib_E": 0,
+        "feedback.Q_aff.1.Ia_F": 40,
+        "feedback.Q_aff.1.II_F": 600,
+        "feedback.Q_aff.1.Ib_F": 0,
+        "feedback.Q_aff.1.Ia_E": -40,
+        "feedback.Q_aff.1.II_E": -600,
+        "feedback.Q_aff.1.Ib_E": -1,
+        "feedback.L_th.0": 0.20615528128088303,
+        "feedback.L_th.1": 0.20615528128088303,
+        "feedback.F_th.0": 3.38,
+        "feedback.F_th.1": 3.38,
+        "geometry.a1": 0.2,
+        "geometry.a2": 0.05,
+        "output.P.0.0": 1.0,
+        "output.P.0.1": 0.0,
+        "output.P.1.0": 0.0,
+        "output.P.1.1": 1.0
+      },
+      "mutable_parameters": 48,
+      "initial_population_logic_sha256": "bc75245751d8e8383a137a56a926122949f008dde2d2118d99042fd23f5a76c6"
+    }
+  ],
+  "chosen_config_commit": "54c0e7923a7e8a61ae432f8cef905234473fb08f",
+  "chosen_original_sha256": "526f900d681965328ccbcf53a48d3054c6ac2903817e84abb9c3b96a2b754f35",
+  "backup": "backups/before_A_historical_small_20261122T193740Z",
+  "source_archive": "topubsrc/results/A_history_audit_20261122",
+  "all_parameter_fields_unchanged": true,
+  "mechanics_coefficients_unchanged": true,
+  "current_mechanics_corrected": true,
+  "rate_limit": null,
+  "external_archive_genomes_used": false,
+  "verification": {
+    "initial_vector_exact": true,
+    "initial_physical_exact": true,
+    "populations": {
+      "N10": {
+        "shape": [
+          10,
+          50
+        ],
+        "normalized_sha256": "9bec9837ca79c6eaf4fedf5fb5ab7a9107eba7ce8fce47c67dab7a7a3fb064d8",
+        "center": 1,
+        "gaussian": 7,
+        "uniform": 2,
+        "exact_match": true
+      },
+      "N30": {
+        "shape": [
+          30,
+          50
+        ],
+        "normalized_sha256": "dbe7c4eb0f583faf335486288a34544f9312f2b03374a0ea6f2522e1e0cbf52d",
+        "center": 1,
+        "gaussian": 22,
+        "uniform": 7,
+        "exact_match": true
+      },
+      "N50": {
+        "shape": [
+          50,
+          50
+        ],
+        "normalized_sha256": "eb99075454e8b793721b2291cc43b63f943c0b79180adbf0c0cd2bef77c18a51",
+        "center": 1,
+        "gaussian": 37,
+        "uniform": 12,
+        "exact_match": true
+      },
+      "N100": {
+        "shape": [
+          100,
+          50
+        ],
+        "normalized_sha256": "473dfce9407f7334e04bcf4eff794793e2c76890606fa00270b2415b0ab78399",
+        "center": 1,
+        "gaussian": 74,
+        "uniform": 25,
+        "exact_match": true
+      }
+    },
+    "banks_exact": {
+      "training": {
+        "count": 12,
+        "sha256": "d564532ba3f9c4f4b205bb6c9d3eb9b36cd117eef07532041b4ca8ce553c3b15"
+      },
+      "validation": {
+        "count": 24,
+        "sha256": "d4c2151aa6bb0a8932ffd5455d39c659b768dab94313a105e86465326abafbce"
+      },
+      "test": {
+        "count": 48,
+        "sha256": "435b058c854bbbfe1db170817afcbf6c758b38a719a70a94eedb33bd0b98c5ed"
+      }
+    },
+    "seven_generation_optimizer_exact": true,
+    "model_changed": true,
+    "old_scientific_scores_not_claimed_reproduced": true
+  },
+  "preflight": {
+    "standalone_tests_passed": 90,
+    "junit": "topubsrc/results/A_history_audit_20261122/preflight_tests.xml",
+    "note": "Standalone suite. Legacy test_publication_source.py could not be collected with the current import environment; it is not counted in these 90 checks."
+  }
+}

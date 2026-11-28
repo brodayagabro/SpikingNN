@@ -1,0 +1,782 @@
+[
+  {
+    "stage": 1,
+    "genome_sha256": "6b2ae65ed738c559e11f5b9899a673462bcf18421ea0a6ede9bb5c2710c7e48c",
+    "test_indices": [
+      20,
+      71,
+      103,
+      121,
+      203,
+      230,
+      280,
+      310,
+      342,
+      396
+    ],
+    "detailed_case_index": 396,
+    "detailed_case": [
+      0.17453292519943295,
+      -0.1736070142933957,
+      0.8378293073890868,
+      -1.0,
+      0.0
+    ],
+    "selected_cases": [
+      [
+        -0.17453292519943295,
+        0.17296442454173933,
+        0.08472383217243329,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.1308996938995747,
+        0.13078589327760606,
+        0.8277264059703384,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.08726646259971647,
+        0.09746718458132156,
+        -0.3132799881162188,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.06544984694978735,
+        0.04700082308406289,
+        0.44924917983449597,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.019345328502741132,
+        -0.9878135494357666,
+        -1.0,
+        0.0
+      ],
+      [
+        0.02181661564992912,
+        -0.02415381430562323,
+        -0.7463836654001694,
+        -1.0,
+        0.0
+      ],
+      [
+        0.06544984694978735,
+        -0.054429439695909694,
+        0.9826657956947986,
+        -1.0,
+        0.0
+      ],
+      [
+        0.08726646259971647,
+        -0.08981778521102116,
+        -0.05368416591631375,
+        -1.0,
+        0.0
+      ],
+      [
+        0.1308996938995747,
+        -0.12025586418778049,
+        -0.6650335773635332,
+        -1.0,
+        0.0
+      ],
+      [
+        0.17453292519943295,
+        -0.1736070142933957,
+        0.8378293073890868,
+        -1.0,
+        0.0
+      ]
+    ],
+    "cubic_coefficients": [
+      [
+        4.995974985627649,
+        19.793379272062595,
+        -17.290509013053068,
+        -2.0865522827400174
+      ],
+      [
+        0.4553147079047193,
+        -32.08082485419739,
+        1.6591237170415774,
+        30.46245295798866
+      ]
+    ],
+    "command_definition": {
+      "kind": "polynomial",
+      "degree": 3,
+      "angle_scale_deg": 50.0,
+      "coefficient_bound": 1000.0,
+      "order": "neuron-major, ascending powers",
+      "variable": "target_rad / radians(angle_scale_deg)",
+      "current_units": "model units"
+    },
+    "detailed_currents": [
+      8.246338061256125,
+      -5.650785690589186
+    ],
+    "detailed_late_rate_hz": [
+      18.5,
+      22.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 3.080914405850988,
+        "force_min_N": 1.9789736243612968,
+        "force_max_N": 3.9439008514483356,
+        "force_span_N": 1.9649272270870388,
+        "significant_peaks": 16,
+        "peak_frequency_hz": 7.941129758060247,
+        "dominant_hz": 7.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 4.805732587485663,
+        "force_min_N": 3.397930049120855,
+        "force_max_N": 6.200665435312894,
+        "force_span_N": 2.802735386192039,
+        "significant_peaks": 14,
+        "peak_frequency_hz": 7.374631268436578,
+        "dominant_hz": 7.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 408,
+    "selection": "ten target ranks including zero; reversed initial-angle ranks; no outcome selection"
+  },
+  {
+    "stage": 2,
+    "genome_sha256": "986b415ba64e520d610c3d2a8890fea00e6b9943b38842ef5956dee19c95fed4",
+    "test_indices": [
+      20,
+      58,
+      99,
+      132,
+      211,
+      231,
+      271,
+      299,
+      342,
+      389
+    ],
+    "detailed_case_index": 389,
+    "detailed_case": [
+      0.3490658503988659,
+      -0.3380711598465946,
+      0.6160124365515793,
+      -1.0,
+      0.0
+    ],
+    "selected_cases": [
+      [
+        -0.3490658503988659,
+        0.3278886885505771,
+        -0.1642207374947966,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.2617993877991494,
+        0.253558394170399,
+        0.42120669420275636,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.17453292519943295,
+        0.1929928829353532,
+        -0.8346938684797918,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.1308996938995747,
+        0.08942113173408835,
+        -0.8136270657881424,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.036805568779872865,
+        -0.1789834102723593,
+        -1.0,
+        0.0
+      ],
+      [
+        0.04363323129985824,
+        -0.046167984594338005,
+        -0.6313517672797213,
+        -1.0,
+        0.0
+      ],
+      [
+        0.1308996938995747,
+        -0.10417809872652453,
+        0.10262316502371482,
+        -1.0,
+        0.0
+      ],
+      [
+        0.17453292519943295,
+        -0.18139315089232025,
+        0.40780595485110815,
+        -1.0,
+        0.0
+      ],
+      [
+        0.2617993877991494,
+        -0.24940037820189248,
+        -0.45312887124680257,
+        -1.0,
+        0.0
+      ],
+      [
+        0.3490658503988659,
+        -0.3380711598465946,
+        0.6160124365515793,
+        -1.0,
+        0.0
+      ]
+    ],
+    "cubic_coefficients": [
+      [
+        4.537087474898671,
+        20.569095698551365,
+        5.70146441579622,
+        -8.831929068828792
+      ],
+      [
+        1.7150851629386121,
+        -29.999109668259027,
+        8.192886346067407,
+        33.367890264443425
+      ]
+    ],
+    "command_definition": {
+      "kind": "polynomial",
+      "degree": 3,
+      "angle_scale_deg": 50.0,
+      "coefficient_bound": 1000.0,
+      "order": "neuron-major, ascending powers",
+      "variable": "target_rad / radians(angle_scale_deg)",
+      "current_units": "model units"
+    },
+    "detailed_currents": [
+      13.11171660044157,
+      -6.838151912069835
+    ],
+    "detailed_late_rate_hz": [
+      22.5,
+      27.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 3.4042790265230747,
+        "force_min_N": 2.276206113268555,
+        "force_max_N": 4.516086046509495,
+        "force_span_N": 2.2398799332409403,
+        "significant_peaks": 13,
+        "peak_frequency_hz": 6.813149378300119,
+        "dominant_hz": 7.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 7.491072528494513,
+        "force_min_N": 5.541529318145915,
+        "force_max_N": 9.52317305784076,
+        "force_span_N": 3.981643739694845,
+        "significant_peaks": 14,
+        "peak_frequency_hz": 6.913422676026378,
+        "dominant_hz": 7.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 408,
+    "selection": "ten target ranks including zero; reversed initial-angle ranks; no outcome selection"
+  },
+  {
+    "stage": 3,
+    "genome_sha256": "2bd66dd564b7296664aae37a59757dcfdb80bec8081a3c0631ae8d7c3506f5e5",
+    "test_indices": [
+      19,
+      60,
+      116,
+      126,
+      202,
+      216,
+      271,
+      299,
+      358,
+      407
+    ],
+    "detailed_case_index": 407,
+    "detailed_case": [
+      0.5235987755982988,
+      -0.4839672393225535,
+      -0.22434173982856132,
+      -1.0,
+      0.0
+    ],
+    "selected_cases": [
+      [
+        -0.5235987755982988,
+        0.49021438253402655,
+        0.19139667406754657,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.39269908169872414,
+        0.3615625412265419,
+        -0.9429647604491815,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.2617993877991494,
+        0.2686250746989454,
+        0.6265202815398423,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.19634954084936207,
+        0.1500975931972618,
+        0.9494316204610229,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.057293281969147236,
+        -0.32143183334718606,
+        -1.0,
+        0.0
+      ],
+      [
+        0.06544984694978735,
+        -0.050279832683743884,
+        -0.7100515113678898,
+        -1.0,
+        0.0
+      ],
+      [
+        0.19634954084936207,
+        -0.13535665900925378,
+        0.3735901391137342,
+        -1.0,
+        0.0
+      ],
+      [
+        0.2617993877991494,
+        -0.29359567499138717,
+        0.1664687506988085,
+        -1.0,
+        0.0
+      ],
+      [
+        0.39269908169872414,
+        -0.3648733330863393,
+        0.7290481675998575,
+        -1.0,
+        0.0
+      ],
+      [
+        0.5235987755982988,
+        -0.4839672393225535,
+        -0.22434173982856132,
+        -1.0,
+        0.0
+      ]
+    ],
+    "cubic_coefficients": [
+      [
+        4.478758882469958,
+        21.3504558022477,
+        5.707480628521555,
+        -4.249240655980424
+      ],
+      [
+        1.1562753734655207,
+        -30.363271559975757,
+        11.912748512760807,
+        30.141708814501065
+      ]
+    ],
+    "command_definition": {
+      "kind": "polynomial",
+      "degree": 3,
+      "angle_scale_deg": 50.0,
+      "coefficient_bound": 1000.0,
+      "order": "neuron-major, ascending powers",
+      "variable": "target_rad / radians(angle_scale_deg)",
+      "current_units": "model units"
+    },
+    "detailed_currents": [
+      18.425889408394568,
+      -6.262488993993814
+    ],
+    "detailed_late_rate_hz": [
+      20.5,
+      34.0
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 3.023145402323969,
+        "force_min_N": 2.072238824247348,
+        "force_max_N": 3.725697356287839,
+        "force_span_N": 1.6534585320404909,
+        "significant_peaks": 16,
+        "peak_frequency_hz": 8.511121198365865,
+        "dominant_hz": 8.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 9.127295622614852,
+        "force_min_N": 7.190495427136868,
+        "force_max_N": 10.865994055061421,
+        "force_span_N": 3.6754986279245525,
+        "significant_peaks": 17,
+        "peak_frequency_hz": 8.488964346349745,
+        "dominant_hz": 8.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 399,
+    "selection": "ten target ranks including zero; reversed initial-angle ranks; no outcome selection"
+  },
+  {
+    "stage": 4,
+    "genome_sha256": "29e3bb10b49328e866464d4fe555041cc4ba483a5465a07aa73ce4fe56bccb97",
+    "test_indices": [
+      9,
+      50,
+      117,
+      126,
+      192,
+      235,
+      281,
+      296,
+      358,
+      404
+    ],
+    "detailed_case_index": 404,
+    "detailed_case": [
+      0.6981317007977318,
+      -0.6548537918724395,
+      -0.8486550325375141,
+      -1.0,
+      0.0
+    ],
+    "selected_cases": [
+      [
+        -0.6981317007977318,
+        0.685460043896262,
+        -0.48380512285240085,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.5235987755982988,
+        0.5135345019973696,
+        0.11716655595741043,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.3490658503988659,
+        0.3733305832296123,
+        0.8065199106968326,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.2617993877991494,
+        0.1913753514924955,
+        0.454061084711034,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.06476160436341244,
+        0.8639363728643679,
+        -1.0,
+        0.0
+      ],
+      [
+        0.08726646259971647,
+        -0.07633137178619122,
+        -0.09178710623571129,
+        -1.0,
+        0.0
+      ],
+      [
+        0.2617993877991494,
+        -0.22322237707035472,
+        -0.7428403875432863,
+        -1.0,
+        0.0
+      ],
+      [
+        0.3490658503988659,
+        -0.36789619433644494,
+        0.6805171611862078,
+        -1.0,
+        0.0
+      ],
+      [
+        0.5235987755982988,
+        -0.4772487131793202,
+        0.28409070249671386,
+        -1.0,
+        0.0
+      ],
+      [
+        0.6981317007977318,
+        -0.6548537918724395,
+        -0.8486550325375141,
+        -1.0,
+        0.0
+      ]
+    ],
+    "cubic_coefficients": [
+      [
+        4.478758882469958,
+        21.708588117667293,
+        5.707480628521555,
+        -4.249240655980424
+      ],
+      [
+        1.1562753734655207,
+        -30.363271559975757,
+        13.697634618752064,
+        30.14170881450129
+      ]
+    ],
+    "command_definition": {
+      "kind": "polynomial",
+      "degree": 3,
+      "angle_scale_deg": 50.0,
+      "coefficient_bound": 1000.0,
+      "order": "neuron-major, ascending powers",
+      "variable": "target_rad / radians(angle_scale_deg)",
+      "current_units": "model units"
+    },
+    "detailed_currents": [
+      23.32280576299561,
+      1.0646991945108926
+    ],
+    "detailed_late_rate_hz": [
+      25.5,
+      43.0
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 6.101671725968261,
+        "force_min_N": 4.626048733950213,
+        "force_max_N": 7.5019402417258165,
+        "force_span_N": 2.875891507775603,
+        "significant_peaks": 17,
+        "peak_frequency_hz": 8.817370219332084,
+        "dominant_hz": 8.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 13.815385313882167,
+        "force_min_N": 10.832263466790856,
+        "force_max_N": 15.93134117006277,
+        "force_span_N": 5.099077703271915,
+        "significant_peaks": 17,
+        "peak_frequency_hz": 8.71222433977675,
+        "dominant_hz": 8.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 8,
+    "full_test_success": 317,
+    "selection": "ten target ranks including zero; reversed initial-angle ranks; no outcome selection"
+  },
+  {
+    "stage": 5,
+    "genome_sha256": "014a9ceb210e083092e4aefac7ddc0e8bdab5283cd739abf1cacea84f14ee437",
+    "test_indices": [
+      18,
+      52,
+      105,
+      127,
+      212,
+      229,
+      283,
+      305,
+      341,
+      405
+    ],
+    "detailed_case_index": 405,
+    "detailed_case": [
+      0.8726646259971648,
+      -0.8403686807471414,
+      0.9734159278871692,
+      -1.0,
+      0.0
+    ],
+    "selected_cases": [
+      [
+        -0.8726646259971648,
+        0.8361747855159106,
+        0.2513807550011993,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.6544984694978736,
+        0.6027326233832145,
+        -0.29989668465647046,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.4363323129985824,
+        0.49430034634015707,
+        -0.5923076344898319,
+        -1.0,
+        0.0
+      ],
+      [
+        -0.3272492347489368,
+        0.2251487069976663,
+        0.9134367982425247,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.11187437999277568,
+        -0.6822316316674222,
+        -1.0,
+        0.0
+      ],
+      [
+        0.1090830782496456,
+        -0.08924354849058436,
+        -0.1673911856785314,
+        -1.0,
+        0.0
+      ],
+      [
+        0.3272492347489368,
+        -0.2569067064301879,
+        -0.43770924276873346,
+        -1.0,
+        0.0
+      ],
+      [
+        0.4363323129985824,
+        -0.5035025085262727,
+        -0.5536798369407911,
+        -1.0,
+        0.0
+      ],
+      [
+        0.6544984694978736,
+        -0.620434890350025,
+        -0.3343726528229012,
+        -1.0,
+        0.0
+      ],
+      [
+        0.8726646259971648,
+        -0.8403686807471414,
+        0.9734159278871692,
+        -1.0,
+        0.0
+      ]
+    ],
+    "cubic_coefficients": [
+      [
+        4.478758882469958,
+        21.708588117667293,
+        5.707480628521555,
+        -4.249240655980424
+      ],
+      [
+        1.1562753734655207,
+        -23.36695046584336,
+        13.697634618752064,
+        13.656883927445795
+      ]
+    ],
+    "command_definition": {
+      "kind": "polynomial",
+      "degree": 3,
+      "angle_scale_deg": 50.0,
+      "coefficient_bound": 1000.0,
+      "order": "neuron-major, ascending powers",
+      "variable": "target_rad / radians(angle_scale_deg)",
+      "current_units": "model units"
+    },
+    "detailed_currents": [
+      27.645586972678384,
+      5.14384345382002
+    ],
+    "detailed_late_rate_hz": [
+      5.0,
+      50.0
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 0.2626913571271348,
+        "force_min_N": 0.0008582203328569655,
+        "force_max_N": 1.1248069013376987,
+        "force_span_N": 1.1239486810048418,
+        "significant_peaks": 2,
+        "peak_frequency_hz": null,
+        "dominant_hz": 0.5054845068998635,
+        "spectral_resolution_hz": 0.5054845068998636,
+        "peak_spectral_agreement": null,
+        "oscillation_status": "fewer_than_three_significant_peaks"
+      },
+      {
+        "mean_force_N": 16.97118026907853,
+        "force_min_N": 15.0216935792009,
+        "force_max_N": 22.08374957023586,
+        "force_span_N": 7.06205599103496,
+        "significant_peaks": 7,
+        "peak_frequency_hz": 3.239565898169645,
+        "dominant_hz": 0.5054845068998635,
+        "spectral_resolution_hz": 0.5054845068998636,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 7,
+    "full_test_success": 278,
+    "selection": "ten target ranks including zero; reversed initial-angle ranks; no outcome selection"
+  }
+]

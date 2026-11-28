@@ -18,7 +18,8 @@ from run import study_specs
     ('B_balance','fast'),('B_balance','slow'),('C_setpoint_balance','fast'),
     ('C_setpoint_balance','slow'),('C_setpoint_balance','mirror')])
 def test_bounds_mutable_N_and_recorded_constraint(folder,profile,tmp_path):
-    cfg,settings=profile_inputs(SOURCE/folder,profile)
+    root=Path(__file__).parent/'fixtures'/('b_legacy' if folder=='B_balance' else 'c_legacy')
+    cfg,settings=profile_inputs(root,profile)
     assert cfg['simulation']['max_firing_rate_hz']==100
     assert settings['generations']==500
     for i in (31,34,37,40):
@@ -73,7 +74,7 @@ def test_no_interval_does_not_create_a_false_violation():
 
 
 def test_constraint_changes_scoring_not_neural_or_muscle_dynamics():
-    cfg,_=profile_inputs(SOURCE/'B_balance','fast')
+    cfg,_=profile_inputs(Path(__file__).parent/'fixtures/b_legacy','fast')
     genome=make_genome(cfg);p,_=genome.decode(seed_coordinates(genome))
     case=np.array([0.,0.,0.,-1.,0.])
     kw=dict(currents=(1000.,1000.),duration_s=.1,stride=1,fitness_window_s=.05)
@@ -91,7 +92,7 @@ def test_constraint_changes_scoring_not_neural_or_muscle_dynamics():
 
 
 def test_population_scoring_uses_saved_constraint():
-    cfg,_=profile_inputs(SOURCE/'C_setpoint_balance','fast')
+    cfg,_=profile_inputs(Path(__file__).parent/'fixtures/c_legacy','fast')
     cfg['simulation']['fitness_window_s']=.05
     genome=make_genome(cfg,'polynomial')
     physical,_=genome.decode(seed_coordinates(genome))

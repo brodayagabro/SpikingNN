@@ -34,13 +34,26 @@ def test_range_is_positive_and_inclusive(triple):
 
 
 @pytest.mark.parametrize('kwargs',[{'seeds':(42,42)},{'populations':(2,)},{'generations':(1,)},
-                                  {'experiments':('A',)},{'mutation_probability':float('nan')}])
+                                  {'experiments':('D',)},{'mutation_probability':float('nan')}])
 def test_invalid_axes_are_rejected(kwargs):
     with pytest.raises(ValueError):run.grid_specs(**kwargs)
 
 
 @pytest.mark.parametrize('tasks,count',[(['B','C'],324),(['B'],162),(['C'],162)])
-def test_documented_cli_plan_only_has_no_training_or_output(tasks,count,tmp_path,monkeypatch):
+def test_documented_cli_plan_only_has_no_training_or_output(tasks,count,tmp_path,monkeypatch,legacy_c):
+    # These historical B/C axes use an explicit frozen fixture. Public B now
+    # has its own parent-based two-stage CLI, tested in test_b_chain.py.
+    original=run.inputs
+    def fixture_inputs(label):
+        if label.startswith('B:'):
+            from B_balance.src import experiment
+            cfg,settings=evolution.profile_inputs(Path(__file__).parent/'fixtures/b_legacy',label.split(':')[1])
+            return cfg,settings,experiment
+        if label.startswith('C:'):
+            cfg,settings=evolution.profile_inputs(Path(__file__).parent/'fixtures/c_legacy',label.split(':')[1])
+            return cfg,settings,legacy_c
+        return original(label)
+    monkeypatch.setattr(run,'inputs',fixture_inputs)
     def forbidden(*args,**kwargs):raise AssertionError('Plan-only must not start a process')
     monkeypatch.setattr(run.subprocess,'run',forbidden)
     out=tmp_path/'grid'
@@ -53,7 +66,7 @@ def test_documented_cli_plan_only_has_no_training_or_output(tasks,count,tmp_path
 
 
 def test_new_best_genomes_exist_while_training_and_all_improvements_survive(tmp_path,monkeypatch):
-    config,settings=evolution.profile_inputs(SOURCE/'B_balance','fast')
+    config,settings=evolution.profile_inputs(Path(__file__).parent/'fixtures/b_legacy','fast')
     settings.update(population=3,generations=3,validation_every=1,workers=1)
     genome=evolution.make_genome(config)
     banks={name:np.zeros((2,5)) for name in ('training','validation','test')}
@@ -63,7 +76,7 @@ def test_new_best_genomes_exist_while_training_and_all_improvements_survive(tmp_
         assert cases is banks['training'] or cases is banks['validation']
         if cases is banks['validation']:validations+=1
         scores=np.arange(len(population))*.01+(validations*.1 if cases is banks['validation'] else .01)
-        metrics=np.zeros((len(population),len(cases),9));metrics[:,:,0]=scores[:,None]
+        metrics=np.zeros((len(population),len(cases),13));metrics[:,:,0]=scores[:,None]
         return scores,metrics
     monkeypatch.setattr(evolution,'evaluate_population',fake_evaluate)
     original=evolution.optimize;observed=[];output=tmp_path/'training'

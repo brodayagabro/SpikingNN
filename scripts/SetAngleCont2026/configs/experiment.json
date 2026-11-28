@@ -1,0 +1,61 @@
+{
+  "schema": "setangle_experiment_v1",
+  "source_genome": "genomes/slow_muscle.json",
+  "mode": "command_only",
+  "current_tau_s": null,
+  "banks": {
+    "hold_s": 4.0,
+    "ramp_s": 2.0,
+    "training_count": 8,
+    "validation_count": 10,
+    "test_count": 18,
+    "bank_seeds": {
+      "training": 2026102301,
+      "validation": 2026102302,
+      "test": 2026102303
+    }
+  },
+  "training": {
+    "population": 30,
+    "generations": 80,
+    "seed": 44,
+    "mutation_probability": 0.1,
+    "sigma_start": 0.04,
+    "sigma_end": 0.004,
+    "validation_every": 20
+  },
+  "sweep": {
+    "populations": [
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50
+    ],
+    "generations": [
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500
+    ]
+  },
+  "example": {
+    "amplitude": 30.0,
+    "period": 20.0,
+    "offset": 0.0,
+    "phase": 0.0,
+    "initial_angle": 0.0,
+    "initial_speed": 0.0,
+    "hold": 4.0,
+    "ramp": 2.0
+  }
+}

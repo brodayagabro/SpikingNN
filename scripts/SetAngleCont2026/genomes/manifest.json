@@ -1,0 +1,26 @@
+[
+  {
+    "file": "fast_muscle.json",
+    "sha256": "26f7a3998ac1e1190fec16c6a5c24538f20f8d7a438e92b86f8cb2b941fcd7fa",
+    "original_paths": [
+      "AfferentBalance2026/experiments/D_trajectory/best_genome_fast_muscle.json",
+      "AfferentBalance2026/experiments/D_trajectory/best_genome_bak261026.json"
+    ]
+  },
+  {
+    "file": "slow_muscle.json",
+    "sha256": "2ee96743a6049fa9ac653e9d7e041b29696431dbb01f1ccb5c7c751f36fd8ca4",
+    "original_paths": [
+      "AfferentBalance2026/experiments/D_trajectory/best_genome_slow_muscle.json",
+      "AfferentBalance2026/experiments/D_trajectory/best_genome.json",
+      "AfferentBalance2026/experiments/D_trajectory/results/best_genome.json"
+    ]
+  },
+  {
+    "file": "slow_muscle_mirror.json",
+    "sha256": "682c56afce76dfdb99b746e1b1087d7b6a704149cd4d5d61a579f2d65ee736b3",
+    "original_paths": [
+      "AfferentBalance2026/experiments/D_trajectory/best_genome_slow_muscle_mirrow.json"
+    ]
+  }
+]

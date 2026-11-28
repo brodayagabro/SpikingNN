@@ -12,10 +12,11 @@ from model import measure_activity, TRACE_COLUMNS
 
 
 @pytest.mark.parametrize('folder,profile', [
-    ('A_balance','fast'),('A_balance','slow'),('B_balance','fast'),('B_balance','slow'),
+    ('B_balance','fast'),('B_balance','slow'),
     ('C_setpoint_balance','fast'),('C_setpoint_balance','slow'),('C_setpoint_balance','mirror')])
 def test_strict_cross_bounds_survive_initialization_and_reproduction(folder,profile):
-    config,_=profile_inputs(SOURCE/folder,profile)
+    root=Path(__file__).parent/'fixtures'/('b_legacy' if folder=='B_balance' else 'c_legacy')
+    config,_=profile_inputs(root,profile)
     kinds=['table','polynomial'] if folder.startswith('C') else [None]
     for kind in kinds:
         genome=make_genome(config,kind)
@@ -72,7 +73,8 @@ def test_activity_replay_preserves_exact_si_bank_including_perturbation(tmp_path
     """Diagnostics must not perturb a chaotic replay via angle unit conversion."""
     import model
     import run
-    config,_=profile_inputs(SOURCE/'A_balance','fast')
+    from A_balance.src.experiment import load_stage
+    config=load_stage(1)['configuration']
     genome=make_genome(config)
     genome.save(tmp_path/'best_genome.json',seed_coordinates(genome))
     stage=tmp_path/'training';stage.mkdir()

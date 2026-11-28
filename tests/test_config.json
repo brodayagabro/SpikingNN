@@ -85,7 +85,7 @@
         "input_current": {
             "type": "constant",
             "amplitude": 10.0,
-            "neurons": [0, 6]
+            "neurons": [0, 1]
         }
     },
     "limbs": [

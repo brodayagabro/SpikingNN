@@ -1,0 +1,94 @@
+{
+  "schema": "afferent_curriculum_v1",
+  "experiment": "A",
+  "genome_config": "genome_cfg.json",
+  "grid": {
+    "populations": [
+      10,
+      20,
+      30,
+      40,
+      50
+    ],
+    "generations": [
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500
+    ],
+    "seeds": [
+      42
+    ],
+    "mutation_probabilities": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ]
+  },
+  "training": {
+    "mutation_probability_end": 0.1,
+    "validation_every": 20,
+    "method": "joint"
+  },
+  "small": {
+    "angle_range_deg": [
+      -8.0,
+      8.0
+    ],
+    "speed_range_rad_s": [
+      -0.15,
+      0.15
+    ],
+    "bank_seeds": {
+      "training": 2026112101,
+      "validation": 2026112102,
+      "test": 2026112103
+    },
+    "initial_sigma": 1.0,
+    "sigma_start": 0.2,
+    "sigma_end": 0.015
+  },
+  "screening": {
+    "angle_range_deg": [
+      -20.0,
+      20.0
+    ],
+    "speed_range_rad_s": [
+      -0.35,
+      0.35
+    ],
+    "seed": 2026112104,
+    "count": 96,
+    "candidate_count": 20,
+    "minimum_parents": 5,
+    "maximum_parents": 10,
+    "fitness_threshold": 0.6
+  },
+  "large": {
+    "angle_range_deg": [
+      -50.0,
+      50.0
+    ],
+    "speed_range_rad_s": [
+      -1.0,
+      1.0
+    ],
+    "bank_seeds": {
+      "training": 2026112105,
+      "validation": 2026112106,
+      "test": 2026112107
+    },
+    "initial_sigma": 0.5,
+    "sigma_start": 0.1,
+    "sigma_end": 0.0075
+  }
+}

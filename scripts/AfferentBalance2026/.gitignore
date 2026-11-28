@@ -40,3 +40,36 @@
 !/report/Afferents2026/authors.tex
 !/report/Afferents2026/references.bib
 !/report/Afferents2026/styles/
+
+# Generated experiment directories at any nesting level.
+results/
+fresh_results/
+runs/
+reference/
+
+# Explicit source backups; keep them out of publication commits.
+/backups/
+
+# Four compact figures of the retained A chain; computed traces stay ignored.
+!/topubsrc/A_balance/figures/stage1.png
+!/topubsrc/A_balance/figures/stage2.png
+!/topubsrc/A_balance/figures/stage3.png
+!/topubsrc/A_balance/figures/learning.png
+
+# Compact B chain figures; numerical sweeps remain under ignored results/.
+!/topubsrc/B_balance/figures/stage1.png
+!/topubsrc/B_balance/figures/stage2.png
+!/topubsrc/B_balance/figures/learning.png
+
+# Five C stages and their combined learning curves.
+!/topubsrc/C_setpoint/figures/stage1.png
+!/topubsrc/C_setpoint/figures/stage2.png
+!/topubsrc/C_setpoint/figures/stage3.png
+!/topubsrc/C_setpoint/figures/stage4.png
+!/topubsrc/C_setpoint/figures/stage5.png
+!/topubsrc/C_setpoint/figures/learning.png
+
+# Editable activity notebooks; generated images/data remain under results/.
+!/topubsrc/A_balance/src/activity.ipynb
+!/topubsrc/B_balance/src/activity.ipynb
+!/topubsrc/C_setpoint/src/activity.ipynb

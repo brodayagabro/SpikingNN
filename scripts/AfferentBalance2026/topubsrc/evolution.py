@@ -19,11 +19,15 @@ import numpy as np
 from genome import BalanceGenome, GenomeConfig, JointGenome, file_hash, load_solution, write_json
 from model import (METRIC_COLUMNS, MODEL, PARAMETERS, PARAMETER_NAMES, evaluate_population,
                    plot_replay, replay_genome, validate_duration, validate_fitness_window,
-                   DEFAULT_FITNESS_WINDOW_S, firing_interval_steps)
+                   DEFAULT_FITNESS_WINDOW_S, firing_interval_steps,
+                   fitness_parameters, fitness_metadata, FITNESS_VERSION,
+                   validate_settle_angle, DEFAULT_SETTLE_ANGLE_DEG)
 
 HERE = Path(__file__).resolve().parent
 SEARCH_KEYS = {'population', 'generations', 'seed', 'mutation_probability',
-               'sigma_start', 'sigma_end', 'validation_every', 'workers', 'method'}
+               'sigma_start', 'sigma_end', 'validation_every', 'workers', 'method',
+               'initial_sigma', 'mutation_probability_end'}
+OPTIONAL_SEARCH_KEYS = {'method', 'initial_sigma', 'mutation_probability_end'}
 
 
 def reflect(unit):
@@ -64,18 +68,29 @@ class Schedule:
                 self.probability_end+(self.probability_start-self.probability_end)*cooling)
 
 
-def initial_population(center, size, rng):
+def initial_population(center, size, rng, *, sigma=.1, pool=None):
     """Create a normalized population around center using the supplied RNG.
 
-    Keep center as the first individual, perturb nearby individuals, and fill
-    the last quarter with uniform immigrants. Require at least three members.
+    Sigma applies before reflection in normalized coordinates. Keep the center
+    and a uniform last quarter. The default preserves historical RNG draws.
     """
     if size < 3:
         raise ValueError("Population must contain at least three individuals")
-    population = reflect(center + rng.normal(0., .1, (size, len(center))))
-    population[0] = center
-    immigrants = max(1, size//4)
-    population[-immigrants:] = rng.random((immigrants, len(center)))
+    validate_initial_sigma(sigma)
+    if pool is None:
+        population = reflect(center + rng.normal(0., sigma, (size, len(center))))
+        population[0] = center
+        immigrants = max(1, size//4)
+    else:
+        pool = validate_initial_pool(pool, size, len(center))
+        if not np.array_equal(center, pool[0]):
+            raise ValueError('The population center must be the first pool parent')
+        parents = pool[np.arange(size) % len(pool)]
+        population = reflect(parents + rng.normal(0., sigma, (size, len(center))))
+        population[:len(pool)] = pool
+        immigrants = min(max(1, size//4), size-len(pool))
+    if immigrants:
+        population[-immigrants:] = rng.random((immigrants, len(center)))
     return population
 
 
@@ -107,7 +122,8 @@ def reproduce(population, scores, rng, sigma, probability):
 
 def optimize(center, evaluate, *, size=30, generations=100, seed=42,
              schedule=Schedule(), on_generation=None, on_state=None,
-             resume_state=None, schedule_generations=None, initial_candidates=None):
+             resume_state=None, schedule_generations=None, initial_candidates=None,
+             initial_sigma=.1, initial_pool=None):
     """Run or resume the shared real-coded genetic algorithm.
 
     Parameters
@@ -115,7 +131,7 @@ def optimize(center, evaluate, *, size=30, generations=100, seed=42,
     center : array_like
         Initial candidate in normalized [0, 1] coordinates.
     evaluate : callable
-        Map an N-by-D population to N fitness scores and N-by-K-by-9 metrics.
+        Map an N-by-D population to N fitness scores and N-by-K-by-13 metrics.
     size, generations, seed : int
         Population size, final generation number, and parent-process RNG seed.
     schedule : Schedule
@@ -127,6 +143,9 @@ def optimize(center, evaluate, *, size=30, generations=100, seed=42,
         Evaluated population, scores, generation, history, and RNG state.
     initial_candidates : array_like, optional
         Additional normalized warm starts inserted after the central candidate.
+    initial_sigma : float
+        Standard deviation of the initial Gaussian draws before reflection.
+        Used only when creating a new population, not for later mutations.
 
     Returns
     -------
@@ -136,12 +155,15 @@ def optimize(center, evaluate, *, size=30, generations=100, seed=42,
     """
     if generations < 1 or seed < 0:
         raise ValueError("Positive generations and a nonnegative seed are required")
+    validate_initial_sigma(initial_sigma)
     rng = np.random.default_rng(seed)
     horizon = generations if schedule_generations is None else schedule_generations
     if horizon < generations:
         raise ValueError("Schedule horizon must cover all requested generations")
     if resume_state is None:
-        population = initial_population(np.asarray(center), size, rng)
+        if initial_pool is not None and initial_candidates is not None:
+            raise ValueError('Choose an initial pool or extra candidates, not both')
+        population = initial_population(np.asarray(center), size, rng, sigma=initial_sigma, pool=initial_pool)
         if initial_candidates is not None:
             candidates = np.asarray(initial_candidates, dtype=float)
             if (candidates.ndim != 2 or candidates.shape[1] != len(center) or
@@ -192,10 +214,26 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def validate_initial_sigma(sigma):
+    """Reject invalid initial dispersion before any random draws or output."""
+    if (isinstance(sigma, (bool, np.bool_)) or not isinstance(sigma, (int, float, np.number))
+            or not np.isfinite(sigma) or sigma <= 0):
+        raise ValueError('initial_sigma must be a positive finite number')
+
+
+def validate_initial_pool(pool, size, dimensions):
+    """Keep every eligible parent; never clip an incompatible learned genome."""
+    pool = np.asarray(pool, dtype=float)
+    if (pool.ndim != 2 or pool.shape[1] != dimensions or not 1 <= len(pool) <= size
+            or not np.isfinite(pool).all() or np.any((pool < 0) | (pool > 1))):
+        raise ValueError('Initial pool must contain 1..population valid normalized parents')
+    return pool
+
+
 def validate_search(settings):
     """Reject misspelled options before creating output or compiling a kernel."""
     unknown = set(settings)-SEARCH_KEYS
-    missing = SEARCH_KEYS-{'method'}-set(settings)
+    missing = SEARCH_KEYS-OPTIONAL_SEARCH_KEYS-set(settings)
     if unknown or missing:
         raise ValueError(f'Training options: unknown={sorted(unknown)}, missing={sorted(missing)}')
     for key, minimum in (('population', 3), ('generations', 1), ('seed', 0),
@@ -205,7 +243,9 @@ def validate_search(settings):
     if settings['workers'] > numba.config.NUMBA_NUM_THREADS:
         raise ValueError(f'workers exceeds the Numba thread limit {numba.config.NUMBA_NUM_THREADS}')
     Schedule(settings['sigma_start'], settings['sigma_end'],
-             settings['mutation_probability'], settings['mutation_probability'])
+             settings['mutation_probability'],
+             settings.get('mutation_probability_end', settings['mutation_probability']))
+    validate_initial_sigma(settings.get('initial_sigma', .1))
     if settings.get('method', 'joint') not in ('joint', 'staged'):
         raise ValueError('method must be joint or staged')
     if settings.get('method') == 'staged' and settings['generations'] < 2:
@@ -277,14 +317,25 @@ def seed_coordinates(genome, saved=None):
                          'Use compatible bounds or a compatible symmetric seed; values are not clipped.') from exc
 
 
-def train_phase(genome, banks, settings, output, *, center=None):
+def train_phase(genome, banks, settings, output, *, center=None, initial_pool=None):
     """Train one stage and select its validation incumbent; never evaluate tests.
 
-    Validation includes the initial genome, generation 1, periodic checkpoints
-    and the final generation. Save the final population separately from the
+    Normally validation includes the initial genome, generation 1, periodic
+    checkpoints and the final generation. An explicit historical_protocol
+    instead selects only from its checkpoint populations, excluding the
+    diagnostic initial genome. Save the final population separately from the
     selected genome. Every array retains candidate and episode order.
     """
     validate_search(settings)
+    historical = genome.controller.data.get('historical_protocol')
+    checkpoint_generations = None
+    if historical is not None:
+        if historical.get('selection') != 'checkpoint_populations' or historical.get('baseline_eligible') is not False:
+            raise ValueError('Historical selection requires checkpoint populations, excluding generation zero')
+        values = historical['validation_generations']
+        if not values or any(type(g) is not int or g < 1 for g in values) or values != sorted(set(values)):
+            raise ValueError('Historical validation generations must be sorted unique positive integers')
+        checkpoint_generations = {g for g in values if g <= settings['generations']} | {settings['generations']}
     output = Path(output);output.mkdir(parents=True, exist_ok=True)
     if (output/'best_genome.json').exists():
         raise FileExistsError(f'Existing stage: {output}')
@@ -297,6 +348,13 @@ def train_phase(genome, banks, settings, output, *, center=None):
     initial_scores, initial_metrics = evaluate_population(genome, center[None], banks['validation'], duration)
     winner = dict(unit=center.copy(), fitness=float(initial_scores[0]),
                   metrics=initial_metrics[0].copy(), generation=0, individual=0, seed=settings['seed'])
+    if historical is not None:
+        # The old sweep selected among checkpoint populations; its initial
+        # configuration was only a diagnostic baseline, never a candidate.
+        winner['fitness'] = -np.inf
+        write_json(output/'validation_protocol.json', dict(selection='checkpoint_populations',
+                   generations=sorted(checkpoint_generations), baseline_eligible=False,
+                   initial_validation_fitness=float(initial_scores[0]),test_used_for_selection=False))
     genome.save(output/'initial_genome.json', center, generation=0, model=MODEL)
     np.savez_compressed(output/'baseline_validation.npz', scores=initial_scores, metrics=initial_metrics)
     validation_history = []
@@ -314,6 +372,9 @@ def train_phase(genome, banks, settings, output, *, center=None):
         measured = winner['metrics']
         metadata = dict(selection='validation only', generation=winner['generation'],
                         individual=winner['individual'], seed=settings['seed'], model=MODEL,
+                        settle_angle_deg=genome.controller.data['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG),
+                        fitness_version=FITNESS_VERSION,
+                        fitness_protocol=fitness_metadata(genome.controller.data),
                         validation_fitness=winner['fitness'],
                         phase_training={k:v for k,v in settings.items() if k!='workers'})
         archived=output/'best_genomes'/f'g{winner["generation"]:04d}_genome.json'
@@ -323,14 +384,17 @@ def train_phase(genome, banks, settings, output, *, center=None):
         selected.update(genome=str(archived.relative_to(output)),genome_sha256=file_hash(archived),
                         population=settings['population'],phase_generations=settings['generations'],
                         mutation_probability=settings['mutation_probability'],
+                        **{k:settings[k] for k in ('initial_sigma','mutation_probability_end') if k in settings},
                         validation_cases=len(measured),validation_success=int(measured[:,5].sum()),
                         validation_mean_late_rmse_deg=float(np.degrees(measured[:,7]).mean()),
-                        rate_limit_feasible=bool((measured[:,0]>=0).all()),test_used_for_selection=False)
+                        rate_limit_feasible=(bool((measured[:,0]>=0).all()) if
+                            genome.controller.data['simulation'].get('max_firing_rate_hz') is not None else None),
+                        test_used_for_selection=False)
         write_json(output/'selection.json',selected)
         improvements.append(selected)
         write_csv(output/'best_history.csv',improvements)
 
-    save_incumbent()
+    if historical is None:save_incumbent()
     write_json(output/'progress.json',dict(status='running',generation=0,generations=settings['generations']))
 
     def evaluate(population):
@@ -340,7 +404,8 @@ def train_phase(genome, banks, settings, output, *, center=None):
         if generation == 1:
             np.savez_compressed(output/'initial_population.npz', normalized=population,
                                 rng_state=json.dumps(rng_state))
-        due = generation == 1 or generation % settings['validation_every'] == 0 or generation == settings['generations']
+        due = (generation in checkpoint_generations if checkpoint_generations is not None else
+               generation == 1 or generation % settings['validation_every'] == 0 or generation == settings['generations'])
         if due:
             val, measured = evaluate_population(genome, population, banks['validation'], duration)
             index = int(np.argmax(val))
@@ -364,10 +429,12 @@ def train_phase(genome, banks, settings, output, *, center=None):
                   f'train={scores.max():.6f}; validation={winner["fitness"]:.6f}', flush=True)
 
     schedule = Schedule(settings['sigma_start'], settings['sigma_end'],
-                        settings['mutation_probability'], settings['mutation_probability'])
+                        settings['mutation_probability'],
+                        settings.get('mutation_probability_end', settings['mutation_probability']))
     population, scores, measured, history, rng = optimize(
         center, evaluate, size=settings['population'], generations=settings['generations'],
-        seed=settings['seed'], schedule=schedule, on_state=observe)
+        seed=settings['seed'], schedule=schedule, on_state=observe,
+        initial_sigma=settings.get('initial_sigma', .1), initial_pool=initial_pool)
     physical = [np.r_[p, c.ravel()] for p, c in (genome.decode(row) for row in population)]
     np.savez_compressed(output/'final_population.npz', normalized=population, physical=np.asarray(physical),
                         training_scores=scores, training_metrics=measured,
@@ -386,7 +453,10 @@ def finish_run(genome, winner, banks, output):
     np.savez_compressed(output/'test_metrics.npz', scores=scores, metrics=measured[0],
                         metric_columns=np.array(METRIC_COLUMNS))
     genome.save(output/'best_genome.json', winner['unit'], selection='validation only',
-                generation=winner['generation'], individual=winner['individual'], seed=winner['seed'], model=MODEL)
+                generation=winner['generation'], individual=winner['individual'], seed=winner['seed'], model=MODEL,
+                settle_angle_deg=genome.controller.data['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG),
+                fitness_version=FITNESS_VERSION,
+                fitness_protocol=fitness_metadata(genome.controller.data))
     m = measured[0]
     training_scores, training_metrics = evaluate_population(
         genome, winner['unit'][None], banks['training'], duration)
@@ -394,6 +464,9 @@ def finish_run(genome, winner, banks, output):
         return dict(fitness=float(score), cases=len(metrics), success=int(metrics[:, 5].sum()),
                     mean_late_rmse_deg=float(np.degrees(metrics[:, 7]).mean()))
     summary = dict(status='completed', model=MODEL, validation_fitness=winner['fitness'],
+                   settle_angle_deg=genome.controller.data['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG),
+                   fitness_version=FITNESS_VERSION,
+                   fitness_protocol=fitness_metadata(genome.controller.data), metric_columns=list(METRIC_COLUMNS),
                    duration_s=duration,
                    fitness_window_s=genome.controller.data['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S),
                    selected_generation=winner['generation'], selected_individual=winner['individual'],
@@ -416,28 +489,43 @@ def finish_run(genome, winner, banks, output):
     return summary
 
 
-def train_joint(config, settings, output, bank_factory, saved=None):
+def train_joint(config, settings, output, bank_factory, saved=None, initial_pool=None):
     """Default A/B/C joint training; C may supply a staged runner instead."""
     genome = make_genome(config)
     banks = bank_factory(config, genome.kind)
     winner = train_phase(genome, banks, settings, output/'training',
-                         center=seed_coordinates(genome, saved))
+                         center=seed_coordinates(genome, saved) if initial_pool is None else initial_pool[0],
+                         initial_pool=initial_pool)
     return finish_run(genome, winner, banks, output)
 
 
-def run_training(config, settings, output, bank_factory, *, saved=None, runner=None, smoke=False):
+def run_training(config, settings, output, bank_factory, *, saved=None, runner=None, smoke=False,
+                 initial_pool=None, pool_source=None):
     """Create a new result directory and persist the complete effective inputs."""
     validate_search(settings)
     validate_duration(config['simulation']['duration_s'])
     fitness_window_s = validate_fitness_window(
         config['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S))
+    settle_angle_deg = validate_settle_angle(config['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG))
     firing_interval_steps(config['simulation'].get('max_firing_rate_hz'))
-    make_genome(config)
+    fitness_parameters(config)
+    codec = make_genome(config)
+    if initial_pool is not None:
+        if saved is not None or runner is not None or codec.kind != 'none' or pool_source is None:
+            raise ValueError('A balance parent pool needs its provenance file and no other runner or seed')
+        initial_pool = validate_initial_pool(initial_pool, settings['population'], codec.size)
+        for row in initial_pool:codec.decode(row)
+        pool_record = json.loads(Path(pool_source).read_text())
+    elif pool_source is not None:
+        raise ValueError('pool_source requires initial_pool')
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     write_json(output/'genome_cfg.json', config)
     write_json(output/'training.json', settings)
     provenance = dict(model=MODEL, smoke_test=smoke, python=platform.python_version(),
+                      settle_angle_deg=settle_angle_deg,
+                      fitness_version=FITNESS_VERSION,
+                      fitness_protocol=fitness_metadata(config), metric_columns=list(METRIC_COLUMNS),
                       numpy=np.__version__, numba=numba.__version__,
                       scipy=version('scipy'), llvmlite=version('llvmlite'),
                       platform=platform.platform(), machine=platform.machine(),
@@ -455,6 +543,14 @@ def run_training(config, settings, output, bank_factory, *, saved=None, runner=N
     if saved is not None:
         source, unit = saved
         write_json(output/'source_genome.json', source.payload(unit, model=MODEL))
+    if initial_pool is not None:
+        provenance.update(initialization='explicit_population_pool', archive_genomes_used=True,
+                          pool_source_origin=pool_record.get('origin', 'explicit'),
+                          parent_count=len(initial_pool))
+        write_json(output/'initial_pool_source.json', pool_record)
+        np.savez_compressed(output/'initial_pool.npz', normalized=initial_pool)
+        provenance.update(pool_source_sha256=file_hash(output/'initial_pool_source.json'),
+                          pool_sha256=file_hash(output/'initial_pool.npz'))
     write_json(output/'provenance.json', provenance)
     sources = sorted([*HERE.glob('*.py'), *HERE.glob('requirements*.txt'),
                       *HERE.glob('*/experiment.py'), *HERE.glob('*/genome_cfg.json'),
@@ -463,7 +559,9 @@ def run_training(config, settings, output, bank_factory, *, saved=None, runner=N
         for path in sources:
             archive.write(path, str(path.relative_to(HERE)))
     print(f'Output: {output}', flush=True)
-    summary = (runner or train_joint)(config, settings, output, bank_factory, saved)
+    summary = (train_joint(config, settings, output, bank_factory, initial_pool=initial_pool)
+               if initial_pool is not None else
+               (runner or train_joint)(config, settings, output, bank_factory, saved))
     print(json.dumps(summary, indent=2), flush=True)
     return summary
 
@@ -495,7 +593,8 @@ def _training_inputs(args, folder, experiment):
     if getattr(args, 'degree', None) is not None:
         config['setpoint']['degree'] = args.degree
     for key in ('population','generations','seed','workers','method',
-                'mutation_probability','sigma_start','sigma_end','validation_every'):
+                'mutation_probability','mutation_probability_end','initial_sigma',
+                'sigma_start','sigma_end','validation_every'):
         value = getattr(args, key, None)
         if value is not None:
             settings[key] = value
@@ -508,7 +607,9 @@ def _training_inputs(args, folder, experiment):
     validate_search(settings)
     validate_duration(config['simulation']['duration_s'])
     validate_fitness_window(config['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S))
+    validate_settle_angle(config['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG))
     firing_interval_steps(config['simulation'].get('max_firing_rate_hz'))
+    fitness_parameters(config)
     return config, settings, saved
 
 
@@ -529,7 +630,11 @@ def cli(experiment, folder, bank_factory, runner=None, argv=None):
         p.add_argument('--generations', type=int)
         p.add_argument('--seed', type=int)
         p.add_argument('--workers', type=int, help='Numba threads, not independent GA runs')
-        p.add_argument('--mutation-probability', type=float)
+        p.add_argument('--mutation-probability', type=float, help='Initial per-coordinate mutation probability')
+        p.add_argument('--mutation-probability-end', type=float,
+                       help='Final probability under cosine cooling; omitted keeps probability constant')
+        p.add_argument('--initial-sigma', type=float,
+                       help='Initial Gaussian dispersion before reflection in [0,1]; default 0.1')
         p.add_argument('--sigma-start', type=float)
         p.add_argument('--sigma-end', type=float)
         p.add_argument('--validation-every', type=int)
@@ -590,6 +695,7 @@ def cli(experiment, folder, bank_factory, runner=None, argv=None):
                                   episodes={name:len(bank) for name,bank in banks.items()},
                                   duration_s=config['simulation']['duration_s'],
                                   fitness_window_s=config['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S),
+                                  settle_angle_deg=config['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG),
                                   max_firing_rate_hz=config['simulation'].get('max_firing_rate_hz'),
                                   initialization='configuration' if saved is None else 'explicit_warm_start',
                                   training=settings), indent=2))

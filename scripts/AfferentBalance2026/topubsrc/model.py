@@ -11,13 +11,20 @@ DT_MS = .1
 MODEL = "SpikingNN.Afferents/v3-tensile"
 TARGET = -np.pi / 2
 ANGLE_LIMIT = np.pi / 2
-SETTLE_ANGLE = np.deg2rad(3.)
+DEFAULT_SETTLE_ANGLE_DEG = 3.
+SETTLE_ANGLE = np.deg2rad(DEFAULT_SETTLE_ANGLE_DEG)
 SETTLE_SPEED = .35
 SETTLE_DEADLINE = 3.
 DEFAULT_FITNESS_WINDOW_S = 2.
 CASE_COLUMNS = ('target_rad', 'theta0_rad', 'omega0_rad_s', 'kick_time_s', 'kick_delta_omega')
 METRIC_COLUMNS = ('score', 'survival_s', 'rmse_rad', 'peak_error_rad', 'mean_force_N',
-                  'success', 'settling_s', 'late_rmse_rad', 'final_theta_rad')
+                  'success', 'settling_s', 'late_rmse_rad', 'final_theta_rad',
+                  'n1', 'n2', 'f1', 'f2')
+FITNESS_VERSION = 'v3_rate_quad'
+FITNESS_PROTOCOL = dict(version=FITNESS_VERSION, fitness_version=FITNESS_VERSION, lam=.15, w_coact=.7,
+                        w_rate=.3, f_cap=50., f_scale=25., eps=1e-9, score_floor=-.999,
+                        zero_lambda_policy='exact legacy reduction, without the floor',
+                        rate_penalty='quadratic soft penalty; saturation at f_cap + f_scale; not a hard frequency constraint')
 TRACE_COLUMNS = ('time_s', 'theta_rad', 'omega_rad_s', 'force_flex_N', 'force_ext_N',
                  'V_flex', 'V_ext', 'U_flex', 'U_ext', 'calcium_flex', 'calcium_ext',
                  'Ia_F', 'II_F', 'Ib_F', 'Ia_E', 'II_E', 'Ib_E',
@@ -43,6 +50,20 @@ def validate_fitness_window(window_s):
     except ValueError as exc:
         raise ValueError('fitness_window_s must be positive and lie on the 0.1 ms grid') from exc
     return float(window_s)
+
+
+def validate_settle_angle(angle_deg):
+    """Validate the angular half-width for strict success, in degrees.
+
+    A value of 5 means a full window of 10 degrees around the target.
+    This changes success/settling and its reward, not the neural dynamics,
+    late Gaussian accuracy scale (3 degrees), or the time window.
+    """
+    if (isinstance(angle_deg, (bool, np.bool_)) or
+            not isinstance(angle_deg, (int, float, np.integer, np.floating)) or
+            not np.isfinite(angle_deg) or not 0 < angle_deg < 90):
+        raise ValueError('settle_angle_deg must be finite and strictly between 0 and 90 degrees')
+    return float(angle_deg)
 
 
 def firing_interval_steps(max_firing_rate_hz=None):
@@ -74,7 +95,8 @@ def constrained_score(score, success, shortest_interval, minimum_interval):
 
 
 def simulate(physical, case, mechanics, *, currents=(0., 0.), duration_s=10., stride=1,
-             fitness_window_s=DEFAULT_FITNESS_WINDOW_S, max_firing_rate_hz=None):
+             fitness_window_s=DEFAULT_FITNESS_WINDOW_S, max_firing_rate_hz=None,
+             settle_angle_deg=DEFAULT_SETTLE_ANGLE_DEG):
     """Return episode metrics and a trace including the reset state at t=0.
 
     Parameters
@@ -99,6 +121,10 @@ def simulate(physical, case, mechanics, *, currents=(0., 0.), duration_s=10., st
         Optional hard ISI constraint on each neuron over the whole episode.
         Rate-violating trajectories are recorded unchanged, but their score
         is negative and strict success is zero. None retains historical scores.
+    settle_angle_deg : float
+        Absolute angular error allowed for strict success (half-width).
+        The default 3 preserves older genomes. Speed/deadline and the Gaussian
+        accuracy rewards remain unchanged. A 10-degree full window uses 5.
     """
     p = GenomeConfig.validate_physical(physical)
     case, mechanics, currents = (np.asarray(x, dtype=float) for x in (case, mechanics, currents))
@@ -111,10 +137,12 @@ def simulate(physical, case, mechanics, *, currents=(0., 0.), duration_s=10., st
         raise ValueError("Expected two finite external currents")
     validate_duration(duration_s)
     fitness_window_s = validate_fitness_window(fitness_window_s)
+    settle_angle_rad = np.deg2rad(validate_settle_angle(settle_angle_deg))
     if not isinstance(stride, (int, np.integer)) or stride < 0:
         raise ValueError("Use a nonnegative integer stride")
     interval = firing_interval_steps(max_firing_rate_hz)
-    return _integrate(p, case, currents, mechanics, PARAMETERS, duration_s, stride, fitness_window_s, interval)
+    return _integrate(p, case, currents, mechanics, PARAMETERS, duration_s, stride,
+                      fitness_window_s, interval, settle_angle_rad)
 
 
 def case_grid(angles_deg=None, speeds=None, target_deg=0.):
@@ -283,14 +311,26 @@ def write_state(row, state, time_s):
 
 @njit(cache=True)
 def _integrate(p, case, currents, mechanics, receptors, duration_s, stride,
-               fitness_window_s=DEFAULT_FITNESS_WINDOW_S, minimum_interval=0):
-    """Integrate fixed-step neural dynamics; all changing physical inputs are explicit."""
+               fitness_window_s=DEFAULT_FITNESS_WINDOW_S, minimum_interval=0,
+               settle_angle_rad=SETTLE_ANGLE):
+    """Return 13 metrics and a trace without changing the physical integration.
+
+    Columns 0..8 retain their previous semantics. Columns 9..12 are n1, n2,
+    f1, f2: spike counts in the same planned final window as accuracy, and
+    counts / fitness_window_s in Hz. A fall never shifts or shortens this
+    window; an unobserved portion contributes zero spikes. The counts do
+    not depend on trace stride or minimum_interval.
+    """
     dt_ms = DT_MS
     target_rad = case[0]
     case = case[1:]
     angle_limit = ANGLE_LIMIT
     if not np.isfinite(duration_s) or duration_s < DT_MS / 1000:
         raise ValueError("duration_s must include at least one step")
+    if not np.isfinite(fitness_window_s) or fitness_window_s <= 0:
+        raise ValueError('fitness_window_s must be positive and finite')
+    if not np.isfinite(settle_angle_rad) or not 0 < settle_angle_rad < ANGLE_LIMIT:
+        raise ValueError('settle_angle_rad must be finite and strictly between 0 and pi/2')
     if dt_ms != DT_MS:
         raise ValueError("All experiments require dt_ms=0.1")
     steps = int(round(duration_s * 1000 / dt_ms))
@@ -304,6 +344,7 @@ def _integrate(p, case, currents, mechanics, receptors, duration_s, stride,
     kick_step = int(round(case[2] * 1000 / dt_ms)) if case[2] >= 0 else -1
     completed = 0
     late_quality, late_error2, late_count = 0., 0., 0
+    late_spikes = np.zeros(2, dtype=np.int64)
     last_outside = 0.
     late_start = int(round(max(0., duration_s-fitness_window_s)*1000/dt_ms))
     late_steps = max(1, steps-late_start)
@@ -329,18 +370,22 @@ def _integrate(p, case, currents, mechanics, receptors, duration_s, stride,
         for i in range(6):
             finite = finite and np.isfinite(state[16+i])
         if not finite:
-            return np.array([-1e6 if minimum_interval else -1., completed*dt_ms/1000, angle_limit, angle_limit, 0., 0., duration_s, angle_limit, angle_limit]), trace[:row]
+            return np.array([-1e6 if minimum_interval else -1., completed*dt_ms/1000, angle_limit, angle_limit, 0., 0., duration_s, angle_limit, angle_limit,
+                             late_spikes[0], late_spikes[1], late_spikes[0]/fitness_window_s, late_spikes[1]/fitness_window_s]), trace[:row]
         error = theta-target_rad
         error2 += error*error
         peak = max(peak, abs(error))
         effort += state[14] + state[15]
-        if abs(error) > SETTLE_ANGLE or abs(omega) > SETTLE_SPEED:
+        if abs(error) > settle_angle_rad or abs(omega) > SETTLE_SPEED:
             last_outside = completed*dt_ms/1000
         reward += max(0., np.exp(-(error/np.deg2rad(15.))**2) - .05*min(omega*omega, 4.))
         if step >= late_start:
             late_quality += np.exp(-(error/np.deg2rad(3.))**2)
             late_error2 += error*error
             late_count += 1
+            for neuron in range(2):
+                if state[10+neuron] > 0:
+                    late_spikes[neuron] += 1
         if stride and (step % stride == 0 or step == steps-1 or abs(theta) > angle_limit):
             write_state(trace[row], state, completed*dt_ms/1000)
             row += 1
@@ -353,36 +398,47 @@ def _integrate(p, case, currents, mechanics, receptors, duration_s, stride,
     late_rmse = np.sqrt(late_error2/late_count) if survived and late_count else angle_limit
     return np.array([score, completed*dt_ms/1000, np.sqrt(error2/completed), peak,
                      effort/completed, success, last_outside if survived else duration_s,
-                     late_rmse, theta]), trace[:row]
+                     late_rmse, theta, late_spikes[0], late_spikes[1],
+                     late_spikes[0]/fitness_window_s, late_spikes[1]/fitness_window_s]), trace[:row]
 
 
 
 def measure_trace(trace, target_rad=0., duration_s=10., dt_ms=DT_MS, angle_limit=ANGLE_LIMIT,
-                  initial_theta=None, fitness_window_s=DEFAULT_FITNESS_WINDOW_S, max_firing_rate_hz=None):
-    """Recompute nine episode metrics from a full-resolution post-step trace.
+                  initial_theta=None, fitness_window_s=DEFAULT_FITNESS_WINDOW_S, max_firing_rate_hz=None,
+                  settle_angle_deg=DEFAULT_SETTLE_ANGLE_DEG):
+    """Recompute 13 episode metrics from a full-resolution post-step trace.
 
     Exclude any prepended reset row. Angles are radians, duration is seconds,
     and dt_ms must equal 0.1. initial_theta optionally includes the reset angle
     in the peak-error metric. Early falls receive the documented late-error
-    penalty, not an extrapolated stationary error.
+    penalty, not an extrapolated stationary error. n1/n2 count positive spike
+    outputs in the planned final window; f1/f2 divide by the requested window,
+    including for early falls or a window longer than the episode. A reset row
+    or a downsampled trace cannot be used to reconstruct spike counts.
     """
     if dt_ms != DT_MS:
         raise ValueError("All experiments require dt_ms=0.1")
     validate_duration(duration_s)
     fitness_window_s = validate_fitness_window(fitness_window_s)
+    settle_angle_rad = np.deg2rad(validate_settle_angle(settle_angle_deg))
     minimum_interval = firing_interval_steps(max_firing_rate_hz)
     steps = round(duration_s*1000/dt_ms)
     if not len(trace) or not np.isfinite(trace).all():
         return np.array([-1e6 if minimum_interval else -1., len(trace)*dt_ms/1000, angle_limit, angle_limit, 0.,
-                         0., duration_s, angle_limit, angle_limit])
+                         0., duration_s, angle_limit, angle_limit, 0., 0., 0., 0.])
+    if (trace.ndim != 2 or trace.shape[1] < 21 or
+            not np.isclose(trace[0,0], DT_MS/1000, atol=1e-10, rtol=0) or
+            not np.allclose(np.diff(trace[:,0]), DT_MS/1000, atol=1e-10, rtol=0)):
+        raise ValueError('Metrics require a full-resolution post-step trace (stride=1, no reset row)')
     theta, omega = trace[:, 1], trace[:, 2]
     error = theta-target_rad
     survived = len(trace) == steps and abs(theta[-1]) <= angle_limit
-    outside = (np.abs(error) > SETTLE_ANGLE) | (np.abs(omega) > SETTLE_SPEED)
+    outside = (np.abs(error) > settle_angle_rad) | (np.abs(omega) > SETTLE_SPEED)
     last_outside = trace[outside, 0][-1] if outside.any() else 0.
     success = float(survived and last_outside <= min(SETTLE_DEADLINE, duration_s-fitness_window_s))
     late_start = round(max(0., duration_s-fitness_window_s)*1000/dt_ms)
     late = error[late_start:]
+    late_spikes = np.count_nonzero(trace[late_start:,19:21] > 0, axis=0)
     quality = np.maximum(0., np.exp(-(error/np.deg2rad(15.))**2)-.05*np.minimum(omega**2,4.))
     score = (.10*len(trace)/steps + .30*quality.sum()/steps
              + .45*np.exp(-(late/np.deg2rad(3.))**2).sum()/max(1,steps-late_start) + .15*success)
@@ -399,41 +455,173 @@ def measure_trace(trace, target_rad=0., duration_s=10., dt_ms=DT_MS, angle_limit
                      max(np.max(np.abs(error)), abs(initial_theta-target_rad) if initial_theta is not None else 0.), np.mean(trace[:,3]+trace[:,4]), success,
                      last_outside if survived else duration_s,
                      np.sqrt(np.mean(late**2)) if survived and len(late) else angle_limit,
-                     theta[-1]])
+                     theta[-1], late_spikes[0], late_spikes[1],
+                     late_spikes[0]/fitness_window_s, late_spikes[1]/fitness_window_s])
 
 
 
 
-def fitness(metrics):
-    """Reduce a nonempty K-by-9 episode-metric matrix to one robust fitness.
+def _reduce_score(scores):
+    """Old reduction: 0.5 mean + 0.3 worst-quarter mean + 0.2 minimum."""
+    scores = np.sort(np.asarray(scores, dtype=float))
+    tail = max(1, int(np.ceil(len(scores) / 4)))
+    return .5 * scores.mean() + .3 * scores[:tail].mean() + .2 * scores[0]
 
-    A score below -1 encodes a rate violation (or a constrained numerical
-    failure): the entire bank is infeasible and its worst score is returned.
-    Otherwise the episode-score column enters the old reduction: 0.50 times
-    the mean, 0.30 times the mean of the worst ceil(K/4) trials, and 0.20 times
-    the minimum. Return a Python float; reject nonfinite or malformed input.
+
+def _reduce_penalty(p):
+    """Penalty reduction: 0.5 mean + 0.3 largest-quarter mean + 0.2 maximum."""
+    p = np.sort(np.asarray(p, dtype=float))[::-1]
+    tail = max(1, int(np.ceil(len(p) / 4)))
+    return .5 * p.mean() + .3 * p[:tail].mean() + .2 * p[0]
+
+
+def _coactivation_penalty(n1, n2, eps=1e-9):
+    """P1 = abs(n1-n2)/(n1+n2+eps), with exactly 1 if either count is zero.
+
+    Counts must be finite and nonnegative, eps positive and finite. Both silent
+    neurons receive 1; equal positive counts receive 0. Nonzero counts follow
+    the eps-regularized formula. This balances counts, not spike coincidence.
+    """
+    n1, n2 = np.broadcast_arrays(np.asarray(n1, dtype=float), np.asarray(n2, dtype=float))
+    if (not np.isfinite(eps) or eps <= 0 or not np.isfinite(n1).all() or
+            not np.isfinite(n2).all() or np.any(n1 < 0) or np.any(n2 < 0)):
+        raise ValueError('Spike counts must be finite and nonnegative; eps must be positive and finite')
+    total = n1 + n2
+    p = np.ones_like(total, dtype=float)
+    both = (n1 > 0) & (n2 > 0)
+    p[both] = np.abs(n1[both] - n2[both]) / (total[both] + eps)
+    return p
+
+
+@njit(cache=True, inline='always')
+def _rate_penalty_scalar(f1, f2, f_cap=50.0, f_scale=25.0):
+    """Allocation-free P2 for validated finite rates and positive cap/scale.
+
+    P2=0 below cap, min(((max(f1,f2)-cap)/scale)**2, 1) above.
+    Test saturation before dividing/squaring to avoid overflow at huge rates
+    or tiny scales. This scalar kernel is callable in Numba nopython code.
+    """
+    excess = max(f1, f2) - f_cap
+    if excess <= 0.:
+        return 0.
+    if excess >= f_scale:
+        return 1.
+    x = excess / f_scale
+    return min(x * x, 1.)
+
+
+@njit(cache=True)
+def _rate_penalties(f1, f2, f_cap, f_scale):
+    """Allocate one output for the bank, using scalar arithmetic per episode."""
+    result = np.empty(f1.shape, dtype=np.float64)
+    for i in range(f1.size):
+        result.flat[i] = _rate_penalty_scalar(f1.flat[i], f2.flat[i], f_cap, f_scale)
+    return result
+
+
+def _validate_rate_scale(f_scale):
+    if (isinstance(f_scale, (bool, np.bool_)) or
+            not isinstance(f_scale, (int, float, np.integer, np.floating)) or
+            not np.isfinite(f_scale) or f_scale <= 0):
+        raise ValueError('f_scale must be positive and finite')
+
+
+def _rate_penalty(f1, f2, f_cap=50.0, f_scale=25.0):
+    """Quadratic P2: min((positive_part(max(f1,f2)-f_cap)/f_scale)**2, 1).
+
+    Rates must be finite and nonnegative, f_cap positive and finite. The
+    scale f_scale is positive and finite, independently of f_cap. P2 is in
+    [0,1], monotone, zero with zero derivative at f_cap, and saturated at
+    f_cap+f_scale (75 Hz by default). Broadcasting is supported; the Numba
+    kernel uses scalar arithmetic without allocating arrays per episode.
+    This is a soft penalty and does not change the minimum-ISI sentinel.
+    """
+    _validate_rate_scale(f_scale)
+    f1, f2 = np.asarray(f1, dtype=float), np.asarray(f2, dtype=float)
+    shape = np.broadcast_shapes(f1.shape, f2.shape)
+    # Explicit read-only views avoid NumPy's writeable-broadcast deprecation
+    # when Numba inspects the inputs, without changing the caller's flags.
+    f1, f2 = np.broadcast_to(f1, shape), np.broadcast_to(f2, shape)
+    if (not np.isfinite(f_cap) or f_cap <= 0 or not np.isfinite(f1).all() or
+            not np.isfinite(f2).all() or np.any(f1 < 0) or np.any(f2 < 0)):
+        raise ValueError('Rates must be finite and nonnegative; f_cap must be positive and finite')
+    return _rate_penalties(f1, f2, f_cap, f_scale)
+
+
+def _validate_fitness_parameters(lam, w_coact, w_rate, f_cap, f_scale):
+    _validate_rate_scale(f_scale)
+    values = (lam, w_coact, w_rate, f_cap)
+    if (any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)) for v in values)
+            or not np.isfinite(values).all() or lam < 0 or f_cap <= 0 or
+            w_coact < 0 or w_rate < 0 or not np.isclose(w_coact+w_rate, 1., rtol=0, atol=1e-9)):
+        raise ValueError('Require lam >= 0, f_cap > 0 and nonnegative finite weights summing to 1 within 1e-9')
+
+
+def fitness_parameters(config):
+    """Resolve optional config['fitness'] overrides for a reproducible comparison."""
+    keys = ('lam', 'w_coact', 'w_rate', 'f_cap', 'f_scale')
+    overrides = config.get('fitness', {})
+    if not isinstance(overrides, dict) or set(overrides)-set(keys):
+        raise ValueError('fitness configuration accepts only lam, w_coact, w_rate, f_cap, f_scale')
+    parameters = {key: overrides.get(key, FITNESS_PROTOCOL[key]) for key in keys}
+    _validate_fitness_parameters(**parameters)
+    return parameters
+
+
+def fitness_metadata(config):
+    """Record the objective separately from the unchanged physical-model version."""
+    return dict(FITNESS_PROTOCOL, **fitness_parameters(config))
+
+
+def fitness(metrics, lam=0.15, w_coact=0.7, w_rate=0.3, f_cap=50.0, f_scale=25.0):
+    """Score a nonempty finite K x 13 matrix, preserving the score < -1 sentinel.
+
+    Columns: 0 episode score; 1..8 unchanged auxiliary metrics; 9/10 spike
+    counts n1/n2; 11/12 mean rates f1/f2 = n1/n2 divided by fitness_window_s.
+    A sentinel episode returns the worst raw score BEFORE calling penalties.
+    Otherwise return max(-0.999, _reduce_score(scores) - lam *
+    _reduce_penalty(w_coact*P1 + w_rate*P2)). Penalty reduction emphasizes the
+    largest quarter, while score reduction emphasizes the smallest quarter.
+    Weights must be nonnegative and sum to 1 within 1e-9 (absolute tolerance).
+    lam is a constant nonnegative scale; f_cap is a positive soft threshold.
+    P2 is quadratic, saturated at f_cap+f_scale; f_scale must be positive
+    and finite. All configuration validation precedes the sentinel check.
+
+    At lam=0 return the old reduction exactly, including -1. This deliberate
+    compatibility exception disables the floor for the unpenalized control;
+    at lam>0 non-sentinel results never enter [-1, -0.999).
+    Counts/rates are supplied by the integrator; they do not alter column 0.
     """
     metrics = np.asarray(metrics, dtype=float)
-    if metrics.ndim != 2 or not len(metrics) or metrics.shape[1] != 9:
-        raise ValueError("Expected a nonempty matrix of nine episode metrics")
+    if metrics.ndim != 2 or not len(metrics) or metrics.shape[1] != 13:
+        raise ValueError("Expected a nonempty K x 13 matrix of episode metrics")
     if not np.isfinite(metrics).all():
         raise ValueError("Episode metrics must be finite")
-    scores = np.sort(metrics[:, 0])
-    if scores[0] < -1.:
-        return float(scores[0])
-    tail = max(1, int(np.ceil(len(scores) / 4)))
-    return float(.5 * scores.mean() + .3 * scores[:tail].mean() + .2 * scores[0])
+    _validate_fitness_parameters(lam, w_coact, w_rate, f_cap, f_scale)
+    scores = metrics[:,0]
+    worst = scores.min()
+    if worst < -1.:
+        return float(worst)
+    base = _reduce_score(scores)
+    if lam == 0:
+        return float(base)
+    p_coact = _coactivation_penalty(metrics[:,9], metrics[:,10])
+    p_rate = _rate_penalty(metrics[:,11], metrics[:,12], f_cap, f_scale)
+    episode_penalty = w_coact * p_coact + w_rate * p_rate
+    result = base - lam * _reduce_penalty(episode_penalty)
+    return float(max(-.999, result))
 
 
 @njit(cache=True, parallel=True)
-def _population_metrics(physical, currents, cases, mechanics, duration, fitness_window_s, minimum_interval=0):
+def _population_metrics(physical, currents, cases, mechanics, duration, fitness_window_s, minimum_interval=0,
+                        settle_angle_rad=SETTLE_ANGLE):
     """Parallelize independent individual/episode pairs; preserve their order."""
-    result = np.empty((len(physical), len(cases), 9))
+    result = np.empty((len(physical), len(cases), 13))
     for job in prange(len(physical)*len(cases)):
         individual, episode = job//len(cases), job % len(cases)
         metrics, _ = _integrate(physical[individual], cases[episode],
                                 currents[individual, episode], mechanics,
-                                PARAMETERS, duration, 0, fitness_window_s, minimum_interval)
+                                PARAMETERS, duration, 0, fitness_window_s, minimum_interval, settle_angle_rad)
         result[individual, episode] = metrics
     return result
 
@@ -456,17 +644,21 @@ def evaluate_population(genome, population, cases, duration_s):
     validate_duration(duration_s)
     fitness_window_s = validate_fitness_window(
         genome.controller.data['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S))
+    settle_angle_rad = np.deg2rad(validate_settle_angle(
+        genome.controller.data['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG)))
+    objective = fitness_parameters(genome.controller.data)
     decoded = [genome.decode(unit) for unit in population]
     physical = np.asarray([p for p, _ in decoded])
     currents = np.asarray([genome.currents(command, cases) for _, command in decoded])
     metrics = _population_metrics(physical, currents, cases, genome.controller.mechanics,
                                    duration_s, fitness_window_s,
-                                   firing_interval_steps(genome.controller.data['simulation'].get('max_firing_rate_hz')))
-    return np.array([fitness(row) for row in metrics]), metrics
+                                   firing_interval_steps(genome.controller.data['simulation'].get('max_firing_rate_hz')),
+                                   settle_angle_rad)
+    return np.array([fitness(row, **objective) for row in metrics]), metrics
 
 
 def replay_genome(genome, unit, *, target_deg=0., angle_deg=-30., speed_rad_s=0.,
-                  duration_s=10., stride=10, fitness_window_s=None):
+                  duration_s=10., stride=10, fitness_window_s=None, settle_angle_deg=None):
     """Run one fixed-target episode for a saved genome, returning SI-unit arrays."""
     if genome.kind == 'none' and target_deg != 0:
         raise ValueError('A/B hold the upper vertical: target_deg must be zero')
@@ -476,12 +668,16 @@ def replay_genome(genome, unit, *, target_deg=0., angle_deg=-30., speed_rad_s=0.
     if fitness_window_s is None:
         fitness_window_s = genome.controller.data['simulation'].get('fitness_window_s', DEFAULT_FITNESS_WINDOW_S)
     fitness_window_s = validate_fitness_window(fitness_window_s)
+    if settle_angle_deg is None:
+        settle_angle_deg = genome.controller.data['simulation'].get('settle_angle_deg', DEFAULT_SETTLE_ANGLE_DEG)
+    settle_angle_deg = validate_settle_angle(settle_angle_deg)
     metrics, trace = simulate(physical, case, genome.controller.mechanics,
                               currents=currents, duration_s=duration_s, stride=stride,
                               fitness_window_s=fitness_window_s,
-                              max_firing_rate_hz=genome.controller.data['simulation'].get('max_firing_rate_hz'))
+                              max_firing_rate_hz=genome.controller.data['simulation'].get('max_firing_rate_hz'),
+                              settle_angle_deg=settle_angle_deg)
     result = dict(metrics=metrics, trace=trace, case=case, currents=currents,
-                duration_s=duration_s, fitness_window_s=fitness_window_s,
+                duration_s=duration_s, fitness_window_s=fitness_window_s, settle_angle_deg=settle_angle_deg,
                 metric_columns=np.array(METRIC_COLUMNS), trace_columns=np.array(TRACE_COLUMNS))
     if genome.controller.data['simulation'].get('max_firing_rate_hz') is not None:
         result['max_firing_rate_hz'] = genome.controller.data['simulation']['max_firing_rate_hz']

@@ -25,7 +25,15 @@ from scripts.AfferentBalance2026.experiments.C_setpoint_balance.joint_study impo
     target_banks, JointGenome,
 )
 
-EXAMPLES = sorted(PUBLICATION.glob('*/genomes/*.json'))
+LEGACY_C = Path(__file__).parent/'fixtures/c_legacy'
+
+def legacy_c_module():
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('legacy_c_experiment',LEGACY_C/'experiment.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+EXAMPLES = sorted(p for p in PUBLICATION.glob('*/genomes/*.json') if p.parent.parent.name!='C_setpoint')
 
 
 def test_initial_population_matches_documented_draw_order():
@@ -44,14 +52,15 @@ def test_initial_population_matches_documented_draw_order():
 
 
 @pytest.mark.parametrize('folder,domain', [
-    ('A_balance','fast'), ('A_balance','slow'), ('B_balance','fast'), ('B_balance','slow'),
+    ('B_balance','fast'), ('B_balance','slow'),
     ('C_setpoint_balance','fast'), ('C_setpoint_balance','slow'), ('C_setpoint_balance','mirror')])
 def test_fresh_profiles_retain_article_domains_without_loading_controllers(folder, domain, monkeypatch):
-    reference, _ = pub_genome.load_solution(PUBLICATION/folder/'genomes'/f'{domain}.json')
+    root=Path(__file__).parent/'fixtures/b_legacy' if folder=='B_balance' else LEGACY_C
+    reference, _ = pub_genome.load_solution(root/'genomes'/f'{domain}.json')
     def forbidden(*args, **kwargs):
         raise AssertionError('A fresh profile must not read a saved controller')
     monkeypatch.setattr(pub_evolution, 'load_solution', forbidden)
-    config, settings = pub_evolution.profile_inputs(PUBLICATION/folder, domain)
+    config, settings = pub_evolution.profile_inputs(root, domain)
     genome = pub_evolution.make_genome(config)
     for actual, expected in zip(config['parameters'], reference.controller.data['parameters']):
         for key in ('name','value','minimum','maximum','scale','mutable'):
@@ -63,7 +72,7 @@ def test_fresh_profiles_retain_article_domains_without_loading_controllers(folde
 
 
 def test_sweep_cartesian_grid_and_validation_selection(tmp_path, monkeypatch):
-    module = importlib.import_module('C_setpoint_balance.experiment')
+    module = legacy_c_module()
     calls = []
     def fake_run(config, settings, output, bank_factory, **kwargs):
         assert kwargs['saved'] is None
@@ -74,7 +83,7 @@ def test_sweep_cartesian_grid_and_validation_selection(tmp_path, monkeypatch):
                 for bank in ('training','validation','test')}
     monkeypatch.setattr(pub_evolution, 'run_training', fake_run)
     out = tmp_path/'sweep'
-    pub_evolution.cli('C_setpoint_balance', PUBLICATION/'C_setpoint_balance', module.make_banks,
+    pub_evolution.cli('C_setpoint_balance', LEGACY_C, module.make_banks,
         module.train_experiment, ['sweep','--profile','fast','--populations','3','--seeds','42',
         '--mutation-probabilities','.1','.3','--methods','joint','staged','--degrees','2','3',
         '--output',str(out)])
@@ -116,7 +125,7 @@ def test_published_genomes_roundtrip_and_dynamics_match_original(path):
     metrics, trace = pub_model.simulate(physical, case, genome.controller.mechanics,
                                         currents=currents, duration_s=.08)
     np.testing.assert_allclose(trace, expected_trace, atol=1e-10, rtol=1e-10)
-    np.testing.assert_allclose(metrics, expected_metrics, atol=1e-12, rtol=1e-12)
+    np.testing.assert_allclose(metrics[:9], expected_metrics, atol=1e-12, rtol=1e-12)
     library = reference_trace(physical, case, genome.controller.mechanics,
                               currents=currents, duration_s=.08)
     np.testing.assert_allclose(trace, library, atol=1e-8, rtol=1e-8)
@@ -124,7 +133,7 @@ def test_published_genomes_roundtrip_and_dynamics_match_original(path):
 
 def test_population_parallelism_preserves_individuals_cases_and_fitness():
     """Thread count must not affect data ordering, metrics or the selected rank."""
-    genome, unit = pub_genome.load_solution(PUBLICATION/'C_setpoint_balance/genomes/mirror.json')
+    genome, unit = pub_genome.load_solution(LEGACY_C/'genomes/mirror.json')
     population = np.vstack([unit, np.clip(unit+.0001, 0, 1), np.clip(unit-.0001, 0, 1)])
     cases = np.array([[np.deg2rad(t), np.deg2rad(a), .1, -1., 0.]
                       for t, a in [(45,-30),(-45,30),(0,5)]])
@@ -144,15 +153,16 @@ def test_population_parallelism_preserves_individuals_cases_and_fitness():
             current = genome.currents(command, case[None])[0]
             metrics, _ = simulate(physical, case, genome.controller.mechanics,
                                   currents=current, duration_s=.03, stride=0)
-            np.testing.assert_allclose(serial[1][i, j], metrics, rtol=1e-12, atol=1e-12)
+            np.testing.assert_allclose(serial[1][i, j, :9], metrics, rtol=1e-12, atol=1e-12)
         assert serial[0][i] == pub_model.fitness(serial[1][i])
 
 
 def test_published_case_banks_match_archived_protocol():
     """All target/initial-state combinations and independent seeds are retained."""
-    for folder in ('A_balance','B_balance','C_setpoint_balance'):
-        module = importlib.import_module(f'{folder}.experiment')
-        data = json.loads((PUBLICATION/folder/'genome_cfg.json').read_text())
+    for folder in ('B_balance','C_setpoint_balance'):
+        module = importlib.import_module('B_balance.src.experiment') if folder=='B_balance' else legacy_c_module()
+        root=Path(__file__).parent/'fixtures/b_legacy' if folder=='B_balance' else LEGACY_C
+        data = json.loads((root/'genome_cfg.json').read_text())
         for kind in (('polynomial','table') if folder.startswith('C') else ('none',)):
             actual = module.make_banks(data, kind)
             expected = target_banks(data,kind) if folder.startswith('C') else balance_banks(data['simulation'])
@@ -171,14 +181,14 @@ def test_ga_preserves_original_random_operator_order():
 
 def test_fixed_and_mirror_coordinates_survive_changed_configuration():
     """Changing trainable fields recalculates dimensions without changing their order."""
-    data = json.loads((PUBLICATION/'A_balance/genome_cfg.json').read_text())
+    data = json.loads((PUBLICATION/'A_balance/configs/stage1.json').read_text())['configuration']
     before = pub_genome.GenomeConfig(data)
     data['parameters'][0]['mutable'] = False
     fixed = pub_genome.GenomeConfig(data)
     assert fixed.size == before.size-1
     physical = fixed.decode(np.full(fixed.size,.8))
     assert physical[0] == data['parameters'][0]['value']
-    mirror, unit = pub_genome.load_solution(PUBLICATION/'C_setpoint_balance/genomes/mirror.json')
+    mirror, unit = pub_genome.load_solution(LEGACY_C/'genomes/mirror.json')
     physical, command = mirror.decode(np.clip(unit+.01,0,1))
     np.testing.assert_array_equal(physical,physical[pub_genome.MIRROR_INDICES])
     np.testing.assert_array_equal(command[1],command[0]*[1,-1,1])
@@ -186,7 +196,8 @@ def test_fixed_and_mirror_coordinates_survive_changed_configuration():
 
 def test_validation_incumbent_is_retained_and_tests_are_not_used_in_search(tmp_path, monkeypatch):
     """An early validation winner must survive a better final training champion."""
-    cfg = json.loads((PUBLICATION/'A_balance/genome_cfg.json').read_text())
+    cfg = json.loads((PUBLICATION/'A_balance/configs/stage1.json').read_text())['configuration']
+    cfg.pop('historical_protocol')  # This test exercises generic periodic validation.
     genome = pub_evolution.make_genome(cfg)
     center = np.full(genome.size,.5)
     banks = {name:np.array([[tag,0.,0.,-1.,0.]])
@@ -196,7 +207,7 @@ def test_validation_incumbent_is_retained_and_tests_are_not_used_in_search(tmp_p
     def evaluate(codec, population, cases, duration):
         tag = cases[0,0];calls.append(tag)
         scores = population[:,0] if tag == 0 else 1-population[:,0]
-        metrics = np.zeros((len(population),len(cases),9));metrics[:,:,0] = scores[:,None]
+        metrics = np.zeros((len(population),len(cases),13));metrics[:,:,0] = scores[:,None]
         metrics[:,:,1] = duration
         return scores,metrics
 
@@ -225,15 +236,15 @@ def test_validation_incumbent_is_retained_and_tests_are_not_used_in_search(tmp_p
 
 
 def test_replay_does_not_apply_nonzero_targets_to_balance():
-    genome,unit=pub_genome.load_solution(PUBLICATION/'A_balance/genomes/fast.json')
+    genome,unit=pub_genome.load_solution(PUBLICATION/'A_balance/genomes/01_small_angles.json')
     with pytest.raises(ValueError,match='target_deg must be zero'):
         pub_model.replay_genome(genome,unit,target_deg=10.)
 
 
 def test_minimum_staged_budget_completes_table_and_polynomial(tmp_path):
     """Two total generations are valid even though each phase has just one."""
-    module = importlib.import_module('C_setpoint_balance.experiment')
-    config = json.loads((PUBLICATION/'C_setpoint_balance/genome_cfg.json').read_text())
+    module = legacy_c_module()
+    config = json.loads((LEGACY_C/'genome_cfg.json').read_text())
     config['simulation'].update(duration_s=.02, training_count=4, validation_count=4, test_count=4)
     settings = dict(population=3, generations=2, seed=43, mutation_probability=.3,
                     sigma_start=.2, sigma_end=.015, validation_every=1, workers=1, method='staged')
@@ -257,7 +268,7 @@ def test_invalid_fitness_windows_are_rejected(window):
 
 def test_fitness_window_changes_scoring_but_preserves_the_physical_trace():
     """Check two late intervals against a separate NumPy reduction of the trace."""
-    genome, unit = pub_genome.load_solution(PUBLICATION/'C_setpoint_balance/genomes/fast.json')
+    genome, unit = pub_genome.load_solution(LEGACY_C/'genomes/fast.json')
     results = []
     for window in (.1, .9):
         result = pub_model.replay_genome(genome, unit, target_deg=45., duration_s=1.,
@@ -285,7 +296,7 @@ def test_fitness_window_changes_scoring_but_preserves_the_physical_trace():
 
 def test_population_and_replay_use_the_saved_fitness_window():
     """The window in the embedded configuration must reach training and replay."""
-    source, unit = pub_genome.load_solution(PUBLICATION/'C_setpoint_balance/genomes/fast.json')
+    source, unit = pub_genome.load_solution(LEGACY_C/'genomes/fast.json')
     config = deepcopy(source.controller.data)
     config['simulation']['fitness_window_s'] = .1
     genome = pub_evolution.make_genome(config)
