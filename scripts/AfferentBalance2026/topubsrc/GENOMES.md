@@ -1,21 +1,19 @@
-# Геномы последовательного обучения
+# Portable genomes
 
-Все актуальные геномы хранятся внутри соответствующего эксперимента,
-включают полную конфигурацию и не требуют архивов вычислений для динамики.
+Each current genome embeds its configuration, physical parameters, normalized
+coordinates and selection metadata. Simulation does not require training archives.
 
-| Эксперимент | Цепочка | Документация |
+| Experiment | Files in genomes/ | Documentation |
 |---|---|---|
-| A_balance | Начальный → ±8° → ±20° → ±50° | [README A](A_balance/README.md) |
-| B_balance | Копия A → представление B → ±20° → ±50° | [README B](B_balance/README.md) |
-| C_setpoint | Копия B → кубические команды с нулевыми коэффициентами → ±10° → ±20° → ±30° → ±40° → ±50° | [README C](C_setpoint/README.md) |
+| A | 00_initial, 01_small_angles, 02_angles20, 03_angles50 | [A README](A_balance/README.md) |
+| B | 00_A_parent, 01_initial_B, 02_angles20, 03_angles50 | [B README](B_balance/README.md) |
+| C | 00_B_parent, 01_initial_C, 02_angles10, 03_angles20, 04_angles30, 05_angles40, 06_angles50, 07_muscle_times | [C README](C_setpoint/README.md) |
 
-В C обученные геномы появляются последовательно, после завершения каждого
-sweep и точного повторения выбранного обучения. Итоговый успех управления,
-гиперпараметры и статус воспроизводимости указаны в README эксперимента.
-Каждый следующий этап использует заново полученный результат предыдущего.
+All names above have the .json extension. A starts from configured values.
+B and C include local source parents. Within a new chain, each newly trained
+result becomes the next parent. The C muscle-time study changes only four
+times, fixing other values at the final C controller.
 
-Исторический genome_snapshot.json относится к выведенным из эксплуатации
-fast/slow/mirror-профилям. Его команды и пути не являются актуальным
-интерфейсом. Команды воспроизведения текущих цепочек находятся в README
-выше. Численные популяции и трассы исключены из Git; выбранные геномы
-и компактные рисунки включаются в комплект эксперимента.
+The old genome_snapshot.json now resides in results/legacy/metadata/. It
+indexes retired profiles, not the current experiments. Numerical histories
+and populations remain outside Git; the listed genomes remain tracked.

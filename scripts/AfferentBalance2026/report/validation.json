@@ -1,0 +1,18 @@
+{
+  "root": "/tmp/afferent_clean_check_2pc41oas",
+  "command": [
+    "/home/nickolai/miniconda3/envs/CPG/bin/python",
+    "/tmp/afferent_clean_check_2pc41oas/runner.py"
+  ],
+  "exit_code": 0,
+  "original_repository_reads_blocked": true,
+  "SpikingNN_import_blocked": true,
+  "results_archives_present": false,
+  "log": "/tmp/afferent_clean_check_2pc41oas/pytest.log",
+  "date": "2026-11-28",
+  "tests_passed": 133,
+  "report_tests_passed": 6,
+  "pytest_summary": "133 passed in 138.58s (0:02:18)",
+  "report_build_without_archives": "passed",
+  "documents_identical_in_isolated_copy": true
+}

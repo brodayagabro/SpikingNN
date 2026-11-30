@@ -1,596 +1,413 @@
-# C — последовательное обучение удержанию заданного угла
+# C: sequential training for target-angle control
 
-Один регулятор управляет конечностью с одной степенью свободы, двумя
-мышцами антагонистами, двумя моторными нейронами и обратной связью Ia, II,
-Ib. Заданный угол передаётся через два постоянных командных тока.
-Цель — удерживать разные постоянные углы одной сетью.
+C starts from the final B controller and expands both the target-angle range
+and the initial-angle range: **±10° → ±20° → ±30° → ±40° → ±50°**. Initial
+angular speed remains ±1 rad/s. The target is constant during each episode.
+`genomes/00_B_parent.json` is included locally; no B directory or archived B
+run is read. Import produces `01_initial_C.json`; the five selected outputs
+are `02_angles10.json` through `06_angles50.json`.
 
-Исходный контроллер — победитель B на ±50°: M=50, G=400, seed=42, p=0,3.
-Его копия включена в каталог. Последовательность C:
+Source SHA-256: `5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952`.
 
-**B → ±10° → ±20° → ±30° → ±40° → ±50°.**
+## Genome and command currents
 
-На каждом этапе одновременно расширяются диапазоны заданного и начального
-абсолютного угла. Начальная скорость остаётся ±1 рад/с. Следующий этап
-дообучает победителя предыдущего, сохраняя его контроллер и коэффициенты
-команд. Популяция, RNG и расписание мутаций создаются заново.
+For each neuron, `x = target_angle / 50 degrees` and
+`I = c0 + c1*x + c2*x^2 + c3*x^3`. Code uses radians consistently. The 50°
+scale stays fixed across stages; coefficients are not rescaled when the
+bank expands. Commands depend on the requested angle, not measured angle
+or tracking error. Physical feedback is supplied by the afferents.
 
-## Состав каталога
+Eight coefficients are appended to 52 physical controller fields. Import
+copies all physical B values and 46 normalized controller coordinates
+exactly; command coefficients start at zero (normalized value 0.5).
+The joint search has **54 independent coordinates**, without imposed mirror
+symmetry. Each coefficient is bounded by [-1000,1000] in model units.
+This is not a bound on total current: for |x|<=1 the sum can reach ±4000.
+There is no extra clipping. All B constraints, including 0.02<=w<0.1, remain.
 
-```text
-C_setpoint/
-├── README.md
-├── configs/
-│   ├── stage1.json ... stage5.json
-│   └── muscle_times.json
-├── genomes/
-│   ├── 00_B_parent.json
-│   ├── 01_initial_C.json
-│   ├── 02_angles10.json
-│   ├── 03_angles20.json
-│   ├── 04_angles30.json
-│   ├── 05_angles40.json
-│   └── 06_angles50.json
-├── figures/
-│   ├── stage1.png ... stage5.png
-│   ├── learning.png
-│   └── manifest.json
-└── src/
-    ├── experiment.py
-    ├── sweep.py
-    ├── verify.py
-    ├── figures.py
-    ├── muscle_times.py
-    └── activity.ipynb
-```
+The portable schema is `afferent_cubic_setpoint_v1`; its loader is in
+`src/experiment.py`. `configuration.setpoint` declares degree, angle scale,
+coefficient bound and the three lists of target angles. Incompatible domains
+or command scales are rejected, with no silent clipping or coefficient reset.
 
-Пять обученных геномов и рисунки появляются после завершения своих этапов
-и успешного повторения обучения. Отсутствие файла означает незавершённый
-этап. Старые fast/slow/mirror-профили, таблицы токов и результаты прежнего
-C исключены из рабочего каталога.
+## Banks
 
-| Скрипт | Назначение |
-|---|---|
-| `src/experiment.py` | Геном с кубическими командами, импорт B, банки, обучение, оценка и запуск выбранной цепочки |
-| `src/sweep.py` | Сетки, отбор по validation, последовательность этапов, экспорт и обновление README |
-| `src/verify.py` | Повтор обучения, сравнение геномов и массивов, полный повтор цепочки в минимальной копии исходников |
-| `src/activity.ipynb` | Загрузка одного генома, запуск динамики и вывод активности подсистем и кубических командных токов |
-| `src/muscle_times.py` | Отдельный поиск только четырёх временных констант мышц от итогового контроллера C |
-| `src/figures.py` | Динамика десяти тестовых условий, команды, активность подсистем и кривые обучения |
+For half-range H, training uses five targets (-H,-H/2,0,H/2,H), validation
+uses nine targets with spacing H/4, and test uses 17 targets with spacing H/8.
+Thus validation/test include intermediate targets absent from training.
+There are 8/12/24 initial states per target, giving **40/108/408 episodes**.
+All targets have equal weight.
 
-Общие зависимости — `model.py`, `genome.py`, `evolution.py` из `topubsrc`
-и библиотеки из `requirements.txt`. Уравнения динамики и генетические
-операторы общие с A/B. Код A/B не импортируется, их архивы не читаются;
-для запуска достаточно включённой копии родителя. SpikingNN как
-установленный пакет не требуется.
+Initial states use Latin hypercubes: permute equal intervals and draw within
+them, angle first and speed second. Each bank uses an independent PCG64 seed.
+Training replaces three states with zero-speed anchors at -H,0,H; its other
+five states are random. Validation/test are random. The same initial states
+are repeated for every target in a bank. Initial angle is absolute, not an
+offset from the target: stage 5 includes transfers between -50° and +50°.
+There are no velocity kicks. Banks are fixed before the sweep and test
+episodes never select a winner.
 
-## Геном и командные токи
+For command coefficients bounded by ±1000, sigma_init=0.1 corresponds to
+200 model units before reflection. Controller and command coordinates are
+mutated jointly. The initial population is generated anew at every stage.
 
-Для каждого нейрона i:
+## Directory contents
 
 ```text
-x = θ_target / 50°
-I_i = c_i0 + c_i1*x + c_i2*x² + c_i3*x³
+configs/       Complete stage definitions and selected training budgets
+genomes/       Included parent, initial representation and selected genomes
+figures/       Stage activity, learning curves and figure manifest
+src/           experiment.py, sweep.py, verify.py, figures.py, activity.ipynb
+README.md      Protocol, commands and numerical results
 ```
 
-В коде угол хранится в радианах и делится на `radians(50)`. Шкала постоянна
-на всех этапах. При расширении диапазона коэффициенты не пересчитываются.
-Токи зависят от **заданного** угла, постоянны весь эпизод и не используют
-измеренный угол. Обратная связь реализована афферентами модели.
+`experiment.py` builds banks and trains/evaluates controllers; `sweep.py`
+searches M/G; `verify.py` checks exact reproduction; `figures.py` plots
+time series, phase portraits and learning curves. The notebook loads one
+genome and displays its subsystem activity. Shared numerical code is in
+the parent directory: `model.py`, `genome.py`, `evolution.py`, `progress.py`.
+SpikingNN and other experiment directories are not runtime dependencies.
 
-К 52 физическим параметрам добавлены восемь независимых коэффициентов:
-`command.cubic.neuron_0.c0` … `c3` и аналогичные для нейрона 1.
-Сохраняются 60 физических значений; оптимизируются **54 координаты**:
-46 контроллера и восемь полинома. Зеркальная симметрия не навязывается.
-Каждый коэффициент находится в [−1000;1000] в единицах модели — прежняя
-граница коэффициентов C. Это не ограничение суммы: при |x|≤1 суммарный
-ток может достигать ±4000. Дополнительного отсечения тока нет.
+`src/muscle_times.py` and `configs/muscle_times.json` define the additional four-time-constant study.
 
-При импорте все 52 физических значения и 46 нормированных координат B
-копируются побитно. Восемь коэффициентов равны нулю, их нормированные
-координаты — 0,5. При цели 0° и одинаковом начальном состоянии исходная
-динамика C совпадает с B. Контроллер и полином далее обучаются совместно.
+## Selected stages
 
-SHA-256 `genomes/00_B_parent.json`:
-`5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952`.
+| Stage | Initial angle | Initial speed, rad/s | M × G | Bank seeds: train / validation / test |
+|---|---|---|---|---|
+| 1 | ±10° | ±1 | 30 × 300 | 2026112611 / 2026112612 / 2026112613 |
+| 2 | ±20° | ±1 | 50 × 450 | 2026112621 / 2026112622 / 2026112623 |
+| 3 | ±30° | ±1 | 30 × 500 | 2026112631 / 2026112632 / 2026112633 |
+| 4 | ±40° | ±1 | 25 × 500 | 2026112641 / 2026112642 / 2026112643 |
+| 5 | ±50° | ±1 | 10 × 500 | 2026112651 / 2026112652 / 2026112653 |
 
-Сохраняются ограничения B:
+## Configuration and numerical model
 
-- τ_c=71 мс, τ_1=130 мс фиксированы для обеих мышц;
-- нейромышечные веса: 0,02 ≤ w < 0,1;
-- N изменяется в [1;100]; начальные значения наследуются от B;
-- все 12 афферентных весов — [−50;50];
-- 0 ≤ P.0.1, P.1.0 < 0,1; прямые выходные веса — [0;2];
-- прочие границы, механика и шкалы преобразования совпадают с B.
+Each `configs/stageN.json` is a complete stage definition. It does not load
+another stage configuration. A saved genome also embeds its configuration;
+loading it does not silently substitute a neighboring config file.
 
-Между этапами передаются нормированные координаты без encode/decode
-округления. Несовместимые границы, фиксированные параметры или шкала
-команд вызывают ошибку; неявного обрезания и сброса коэффициентов нет.
-
-Формат C — `afferent_cubic_setpoint_v1`. JSON содержит конфигурацию,
-координаты, физические значения, определение токов, SHA конфигурации
-и сведения о дообучении. Загрузчик находится в `src/experiment.py`.
-Соседний конфигурационный файл не подменяет содержимое сохранённого генома.
-
-## Конфигурации и банки
-
-Каждый `configs/stageN.json` полностью описывает один этап.
-
-| Блок | Содержание |
+| Key | Meaning |
 |---|---|
-| `stage` | Номер 1…5 |
-| `configuration.parameters` | Значения, границы и изменяемость 52 параметров |
-| `configuration.mechanics` | Масса, длина, вязкость, гравитация |
-| `configuration.simulation` | Начальные состояния, число состояний, seeds, длительность, окно оценки |
-| `configuration.setpoint` | Степень 3, шкала 50°, границы коэффициентов и списки целей |
-| `configuration.fitness` | Пять параметров штрафов fitness |
-| `configuration.historical_protocol` | Расписание проверки популяций; имя сохранено для общего GA |
-| `training` | Выбранные гиперпараметры; до завершения sweep — рабочие значения по умолчанию |
-| `sweep` | Списки M/G, образующие декартово произведение |
-| `source_parent` | Имя и SHA включённой копии B |
-| `selection`, `reference` | Результат отбора и эталоны; обучение эти блоки не использует |
+| `stage` | Stage number |
+| `configuration.parameters` | Parameter values, bounds, mutable flags and linear/log scales |
+| `configuration.mechanics` | Limb mass, length, viscosity and gravity |
+| `configuration.simulation` | Episode duration, fitness window, initial conditions, bank sizes and seeds |
+| `configuration.fitness` | Penalty strength, weights, frequency threshold and scale |
+| `configuration.historical_protocol` | Explicit validation generations; the name is retained by the shared GA |
+| `training` | Selected population, generations, seed, mutation settings and worker count |
+| `sweep` | Population and generation lists defining the Cartesian search grid |
+| `source_parent` | Included parent filename and checksum, where applicable |
+| `selection`, `reference` | Selection record and numerical reference; not training inputs |
 
-При полудиапазоне H train содержит пять целей: −H, −H/2, 0, H/2, H.
-Validation содержит девять целей от −H до H с шагом H/4, test — 17 целей
-с шагом H/8. Проверочные банки включают промежуточные цели, отсутствующие
-в обучении. Все цели имеют одинаковый вес.
+The model has two Izhikevich neurons, two antagonist muscles, one mechanical
+degree of freedom and Ia/II/Ib feedback. There is no central pattern generator.
+Muscle times are fixed at tau_c=71 ms and tau_1=130 ms, except in the separate
+C muscle-time study. N is the effective muscle-unit multiplier, not the neuron count. It is
+mutable in [1,100]; all 12 afferent weights are
+bounded by [-50,50]. Cross-muscle projections satisfy 0 <= P.0.1,P.1.0 < 0.1;
+direct projections are in [0,2]. The strict upper bound is represented by
+`0.09999999999999999`. Other physical fields and their units are specified
+explicitly in the configuration. Afferent signs are not fixed during mutation.
 
-На одну цель приходится 8 начальных состояний train, 12 validation,
-24 test. Итоговые банки: **40 / 108 / 408 эпизодов**.
+Every episode lasts 10 s, with a 0.1 ms integration step. Late accuracy and
+spike counts use the same final 2 s, (8,10]. Strict success requires no fall
+and, after 3 s, angle error within ±5° and angular speed within ±0.35 rad/s.
+The initial-angle range does not widen this success tolerance. Angles in
+stored numerical banks are radians; angular speeds are radians per second.
 
-| Этап | Цель и начальный угол | Начальная скорость | Seeds train / validation / test |
-|---|---|---|---|
-| 1 | ±10° | ±1 рад/с | 2026112611 / 2026112612 / 2026112613 |
-| 2 | ±20° | ±1 рад/с | 2026112621 / 2026112622 / 2026112623 |
-| 3 | ±30° | ±1 рад/с | 2026112631 / 2026112632 / 2026112633 |
-| 4 | ±40° | ±1 рад/с | 2026112641 / 2026112642 / 2026112643 |
-| 5 | ±50° | ±1 рад/с | 2026112651 / 2026112652 / 2026112653 |
+## Initial population, genetic operators and selection
 
-Начальные состояния выбираются латинским гиперкубом. По каждой координате
-строится случайная перестановка равных интервалов, внутри каждого выбирается
-одна равномерная точка. Сначала генерируется угол, затем скорость, своим
-NumPy PCG64 для каждого банка. В train три состояния фиксированы: −H, 0,
-H при нулевой скорости; остальные пять случайны. Validation/test случайны.
+M denotes population size, G the generation budget, and D the number of
+independent search coordinates. Search uses normalized coordinates in [0,1],
+with each gene's declared
+linear or logarithmic transform. Each run resets NumPy PCG64 to seed 42.
+The previous final population is never carried forward: only one selected
+genome becomes the next population center.
 
-Набор начальных состояний повторяется для каждой цели своего банка.
-Начальный угол абсолютный, не отклонение от цели. Поэтому на пятом этапе
-возможен переход от −50° к +50°. Внешних толчков нет. Банки фиксируются
-до обучения и сохраняются неизменными для всей сетки. Train, validation
-и test не имеют общих эпизодов; test не влияет на отбор.
+1. Draw an M-by-D Gaussian matrix with sigma_init=0.1, add the center and
+   reflect coordinates outside [0,1] back into the interval.
+2. Replace row 0 with the exact center.
+3. Replace the last floor(M/4) rows with independent uniform [0,1]^D draws
+   (at least one immigrant for small diagnostic populations).
 
-Эпизод длится 10 с, шаг — 0,1 мс, позднее окно — (8;10] с. Строгий успех:
-нет падения и после 3 с одновременно |θ−θ_target|≤5° и |ω|≤0,35 рад/с.
-Расширение целей не меняет эту полосу. Падение определяется абсолютным углом.
+For M=30 this gives one center, 22 Gaussian neighbors and seven uniform
+individuals. Fixed parameters are not searched. Parent coordinates are
+passed directly between compatible stages to avoid encode/decode rounding.
+Incompatible bounds or fixed values are rejected rather than clipped.
 
-## Популяция, мутации и отбор
+Each generation retains ceil(0.05*M) elites. Each remaining child has a 5%
+chance of being a uniform immigrant. Otherwise, two parents are selected by
+tournaments of size three, their coordinates are mixed with independent
+coefficients from [-0.15,1.15], and each coordinate is mutated with probability
+0.3. Gaussian mutation sigma follows a cosine schedule from 0.20 to 0.015
+over the specified generation budget. Bound violations are reflected.
+Initialization and mutation scales restart unchanged at every stage.
 
-| Настройка | Значение |
-|---|---|
-| Популяции M | 10, 15, …, 50 |
-| Бюджеты G | 100, 150, …, 500 |
-| Число запусков | 81 на этап, 405 на пять этапов |
-| Seed GA | 42 |
-| Вероятность мутации координаты | 0,3, постоянная |
-| σ_init | 0,1 в нормированных координатах |
-| σ мутации | Косинусное уменьшение 0,20 → 0,015 |
-| Параллельные обучения / потоки Numba | 4 / 4 |
+Training fitness drives genetic selection. Complete populations are checked
+on validation at generations 30, 60, 100, 150, 200, then every 50 generations,
+and at the last generation. This explicit schedule overrides
+`training.validation_every`. The initial center is evaluated diagnostically
+but is not a generation-zero selection candidate. A strict validation
+improvement replaces the saved winner; ties retain the earlier result.
+Test is evaluated after a run's winner has been fixed.
 
-Генерируется матрица M×54 гауссовых отклонений от родителя. Выходы за
-[0;1] отражаются обратно. Строка 0 заменяется точным родителем; последние
-floor(M/4) строк — независимыми равномерными векторами из [0;1]^54.
-При M=30: 1 родитель, 22 соседа, 7 равномерных особей. Для коэффициентов
-±1000 σ_init=0,1 соответствует разбросу 200 единиц до отражения.
-При переходе между этапами σ_init и σ мутаций не уменьшаются.
+## Fitness and activity
 
-Элитизм сохраняет ceil(0,05M) лучших по train. Остальные потомки с
-вероятностью 0,05 являются равномерными иммигрантами. Иначе родители
-выбираются турнирами по три кандидата, координаты смешиваются с
-коэффициентами из [−0,15;1,15], затем независимо мутируют с вероятностью 0,3.
-Границы обеспечиваются отражением. Весь запуск использует один PCG64
-с фиксированным порядком случайных операций.
-
-Каждый бюджет G запускается заново с полным расписанием мутаций. G=500
-не продолжает G=100. На новом этапе создаётся новая популяция вокруг
-предыдущего победителя; конечная популяция не переносится.
-
-Validation оценивает полные популяции поколений 30, 60, 100, далее через
-50 поколений и обязательно последнего поколения. Родитель на поколении 0
-оценивается диагностически, но не участвует в отборе. Поле
-`training.validation_every` оставлено для общего API; действует явный
-список `historical_protocol.validation_generations`.
-
-Сохраняется каждое строгое улучшение validation fitness. Среди запусков
-выбирается максимум validation fitness; при равенстве — первый в порядке
-G, затем M. Сохраняются бюджет и фактическое поколение победителя.
-Результаты test не используются для замены выбранного генома.
-
-## Fitness
-
-Версия `v3_rate_quad`, как в B: λ=0,15, w_coact=0,7, w_rate=0,3,
-f_cap=50 Гц, f_scale=25 Гц. Score эпизода оценивает ошибку относительно
-цели: выживание 0,10, точность с поправкой на скорость 0,30, поздняя
-точность 0,45, строгий успех 0,15. Базовый fitness банка: 0,5 среднего
-score + 0,3 среднего по худшим ceil(K/4) эпизодам + 0,2 минимального score.
+The fitness version is `v3_rate_quad`. Let s be episode scores, n1/n2 the
+spike counts in the fitness window and f1/f2 their rates in Hz. The reduction
+uses a worst quarter rounded up to at least one episode:
 
 ```text
-P1 = 1, если n1=0 или n2=0;
-     иначе |n1−n2| / (n1+n2+1e−9).
-P2 = min((max(0, max(f1,f2)−50)/25)², 1).
-p = 0,7*P1 + 0,3*P2.
+base = 0.5*mean(s) + 0.3*mean(lowest quarter of s) + 0.2*min(s)
+P1 = 1 if either spike count is zero, else abs(n1-n2)/(n1+n2+1e-9)
+P2 = min((max(0, max(f1,f2)-50)/25)^2, 1)
+p = 0.7*P1 + 0.3*P2
+pen = 0.5*mean(p) + 0.3*mean(highest quarter of p) + 0.2*max(p)
+fitness = max(-0.999, base - 0.15*pen)
 ```
 
-n — спайки за последние 2 с, f=n/2. Штраф банка агрегируется по той же
-схеме 0,5/0,3/0,2, но худшими считаются наибольшие штрафы. Итог:
-max(−0,999, base−0,15·pen). Sentinel score<−1 возвращается до штрафов.
-При λ=0 используется исходная редукция без нижнего ограничения. Порог
-50 Гц — мягкий штраф. P1 балансирует число спайков, не их синхронность.
+An episode score below -1 is an invalid-individual sentinel: return the
+worst score before applying penalties. With lambda=0 the original reduction
+is returned without the -0.999 floor. P1 balances counts, not simultaneous
+spike timing. The 50 Hz threshold is a soft penalty, not a hard rate limit.
+Fitness, strict success and firing rate are reported separately. The complete
+episode score and metric definitions are in [FITNESS.md](../FITNESS.md).
 
-## Установка и полный запуск
+## Installation and working directory
 
-Из `topubsrc`:
+Install the single shared environment from the parent directory:
 
 ```bash
-python -m pip install -r requirements.txt
-cd C_setpoint
+python -m pip install -r ../requirements.txt
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=4 NUMBA_NUM_THREADS=4
+mkdir -p ../log
 ```
 
-**Все следующие команды выполняются из `topubsrc/C_setpoint`.** Для нового
-расчёта выбирайте новый выходной каталог внутри `../results/C_setpoint`.
+All commands below run from this experiment directory. Use a new output
+directory for each calculation. `--workers` controls Numba threads;
+`--jobs` controls concurrent training runs in a sweep. Their product is the
+approximate thread demand. Training shows generation progress; a sweep shows
+completed grid items. `--population` and `--generations` override the selected
+values in the stage config when supplied to a single training command.
+
+## Repeat the selected chain
 
 ```bash
 python src/experiment.py check --stage 1
-python src/experiment.py check --stage 5
-
-# Проверить объём и порядок без расчётов.
-python src/sweep.py --chain --plan-only --output ../results/C_setpoint/chain_20261126
-
-# Пять сеток, пять локальных повторов, полный повтор цепочки и экспорт.
-python src/sweep.py --chain --publish --jobs 4 --workers 4 \
-  --output ../results/C_setpoint/chain_20261126
-
-# Возобновить тот же расчёт после прерывания.
-python src/sweep.py --chain --publish --resume --jobs 4 --workers 4 \
-  --output ../results/C_setpoint/chain_20261126
-```
-
-После каждого sweep обучение победителя полностью повторяется от того же
-родителя. При точном совпадении геном экспортируется, строится рисунок,
-обновляются выбранные M/G и результаты README. Следующий этап получает
-геном нового повторного обучения.
-
-После пяти этапов создаётся отдельная минимальная копия исходников:
-три общих модуля, код C, пять выбранных конфигураций, начальный C-геном
-и файл зависимостей. В ней все пять выбранных обучений повторяются
-последовательно, каждый родитель получается заново на предыдущем этапе.
-Сравниваются все геномы, NPZ-массивы, RNG и истории, кроме времени расчёта.
-Папки A/B, прежний C и архивные популяции не нужны.
-
-Полный протокол содержит 405 поисков и 10 повторов выбранных обучений.
-При расхождении выполнение останавливается. `completed` появляется только
-после полного повтора цепочки. Воспроизводимость и успех управления —
-отдельные показатели: одинаковый результат может содержать неуспешные тесты.
-
-При возобновлении проверяются код, конфигурации и родители. Завершённые
-запуски используются повторно; незавершённые переносятся в `interrupted`
-и начинаются заново. Изменение кода требует нового каталога результатов.
-
-## Отдельные сетки
-
-```bash
-python src/sweep.py --stage 1 --parent genomes/01_initial_C.json \
-  --jobs 4 --workers 4 --output ../results/C_setpoint/sweep10_new
-python src/sweep.py --stage 2 --parent genomes/02_angles10.json \
-  --jobs 4 --workers 4 --output ../results/C_setpoint/sweep20_new
-python src/sweep.py --stage 3 --parent genomes/03_angles20.json \
-  --jobs 4 --workers 4 --output ../results/C_setpoint/sweep30_new
-python src/sweep.py --stage 4 --parent genomes/04_angles30.json \
-  --jobs 4 --workers 4 --output ../results/C_setpoint/sweep40_new
-python src/sweep.py --stage 5 --parent genomes/05_angles40.json \
-  --jobs 4 --workers 4 --output ../results/C_setpoint/sweep50_new
-```
-
-Эти команды требуют уже сохранённого родителя соответствующего этапа.
-Для первой полной последовательности используйте `--chain --publish`.
-Повтор отдельного результата:
-
-```bash
-python src/verify.py --repeat ../results/C_setpoint/sweep10_new/G100/N10 \
-  --workers 4 --output ../results/C_setpoint/repeat_G100_N10
-```
-
-## Повтор выбранных обучений без сеток
-
-Команды применяются **после завершения поиска**, когда M/G и эталоны
-записаны в `configs`. Все пять обучений запускаются заново:
-
-```bash
-python src/experiment.py train --stage 1 --parent genomes/01_initial_C.json \
-  --workers 4 --output ../results/C_setpoint/reproduce/stage1
-python src/experiment.py train --stage 2 \
-  --parent ../results/C_setpoint/reproduce/stage1/best_genome.json \
-  --workers 4 --output ../results/C_setpoint/reproduce/stage2
-python src/experiment.py train --stage 3 \
-  --parent ../results/C_setpoint/reproduce/stage2/best_genome.json \
-  --workers 4 --output ../results/C_setpoint/reproduce/stage3
-python src/experiment.py train --stage 4 \
-  --parent ../results/C_setpoint/reproduce/stage3/best_genome.json \
-  --workers 4 --output ../results/C_setpoint/reproduce/stage4
-python src/experiment.py train --stage 5 \
-  --parent ../results/C_setpoint/reproduce/stage4/best_genome.json \
-  --workers 4 --output ../results/C_setpoint/reproduce/stage5
+python src/experiment.py chain --workers 4 --output ../results/C_setpoint/reproduce
 python src/verify.py --chain ../results/C_setpoint/reproduce
 ```
 
-Эквивалентная цепочка одной командой:
+The chain uses the selected M/G values in the configs. Each later stage gets
+the newly obtained previous-stage genome. Numerical checking excludes wall
+time but includes genes, bank metrics, populations and training histories.
+For a retained console log, append `> ../log/C_setpoint_reproduce.log 2>&1`
+to the training command. The verification command must run after training.
+
+## Train individual stages
 
 ```bash
-python src/experiment.py chain --workers 4 --output ../results/C_setpoint/reproduce_auto
-python src/verify.py --chain ../results/C_setpoint/reproduce_auto
+python src/experiment.py train --stage 1 --parent genomes/01_initial_C.json --workers 4 --output ../results/C_setpoint/individual/stage1
+python src/experiment.py train --stage 2 --parent ../results/C_setpoint/individual/stage1/best_genome.json --workers 4 --output ../results/C_setpoint/individual/stage2
+python src/experiment.py train --stage 3 --parent ../results/C_setpoint/individual/stage2/best_genome.json --workers 4 --output ../results/C_setpoint/individual/stage3
+python src/experiment.py train --stage 4 --parent ../results/C_setpoint/individual/stage3/best_genome.json --workers 4 --output ../results/C_setpoint/individual/stage4
+python src/experiment.py train --stage 5 --parent ../results/C_setpoint/individual/stage4/best_genome.json --workers 4 --output ../results/C_setpoint/individual/stage5
+python src/verify.py --chain ../results/C_setpoint/individual
 ```
 
-Дополнительный полный повтор в минимальной копии исходников:
+To reconstruct the local import explicitly:
 
 ```bash
-python src/verify.py --replay-chain ../results/C_setpoint/chain_20261126 \
-  --workers 4 --output ../results/C_setpoint/isolated_repeat_new
+python src/experiment.py import-parent --source genomes/00_B_parent.json --output ../results/C_setpoint/imported_initial.json
 ```
 
-## Оценка и рисунки
+## Full hyperparameter sweep
+
+Use populations 10,15,…,50 and generations 100,150,…,500; this gives
+81 independent runs per stage. Each run resets its population, RNG and cosine
+schedule. A 500-generation run is therefore not a continuation of a shorter
+run. Maximum validation fitness selects the winner, with stable grid order
+breaking ties. Test is excluded from this automated choice.
 
 ```bash
-# Исходный контроллер с нулевыми командами на первом банке C.
-python src/experiment.py evaluate --stage 1 --genome genomes/01_initial_C.json \
-  --workers 4 --output ../results/C_setpoint/initial_evaluation.json
+python src/sweep.py --chain --plan-only --output ../results/C_setpoint/search
+python src/sweep.py --chain --publish --jobs 4 --workers 4 --output ../results/C_setpoint/search
+python src/sweep.py --chain --publish --resume --jobs 4 --workers 4 --output ../results/C_setpoint/search
+```
 
-# После завершения: оценка пяти экспортированных геномов.
+After each grid, the winner is fully retrained from the same parent. The next stage and publication require exact agreement. `--publish` updates selected config budgets, reference records, genomes and this README. C also replays the full selected chain in an isolated minimal source copy.
+
+Individual grids can use supplied stage parents:
+
+```bash
+python src/sweep.py --stage 1 --parent genomes/01_initial_C.json --jobs 4 --workers 4 --output ../results/C_setpoint/sweep1
+python src/sweep.py --stage 2 --parent genomes/02_angles10.json --jobs 4 --workers 4 --output ../results/C_setpoint/sweep2
+python src/sweep.py --stage 3 --parent genomes/03_angles20.json --jobs 4 --workers 4 --output ../results/C_setpoint/sweep3
+python src/sweep.py --stage 4 --parent genomes/04_angles30.json --jobs 4 --workers 4 --output ../results/C_setpoint/sweep4
+python src/sweep.py --stage 5 --parent genomes/05_angles40.json --jobs 4 --workers 4 --output ../results/C_setpoint/sweep5
+python src/verify.py --repeat ../results/C_setpoint/sweep1/G100/N10 --workers 4 --output ../results/C_setpoint/repeat_G100_N10
+```
+
+Do not modify computational sources or stage configurations during a run. Source hashes and parent/config checks protect resume and reproduction. Per-run process logs remain under the sweep output `logs/` directory so that each archive is self-contained.
+
+## Evaluate, inspect and plot
+
+```bash
 python src/verify.py --genomes --workers 4
-
-# Итог: сводка по банкам и отдельно по каждой заданной цели.
-python src/experiment.py evaluate --stage 5 --genome genomes/06_angles50.json \
-  --workers 4 --output ../results/C_setpoint/final_evaluation.json
-
-# Пять мультифигур и общие кривые обучения.
-python src/figures.py --chain ../results/C_setpoint/chain_20261126 --output figures
-
-# Один контроллер, дополнительно векторный PDF.
-python src/figures.py --stage 5 --genome genomes/06_angles50.json \
-  --output ../results/C_setpoint/final_figure --pdf
-
-# Воспроизвести точный импорт B с нулевыми коэффициентами.
-python src/experiment.py import-parent --source genomes/00_B_parent.json \
-  --output ../results/C_setpoint/imported_initial.json
+python src/experiment.py evaluate --stage 5 --genome genomes/06_angles50.json --workers 4 --output ../results/C_setpoint/final_evaluation.json
+python src/figures.py --stage 5 --genome genomes/06_angles50.json --output ../results/C_setpoint/final_figure --pdf
+python src/figures.py --chain ../results/C_setpoint/reproduce --output ../results/C_setpoint/reproduce/figures
+python -m jupyter lab src/activity.ipynb
 ```
 
-Мультифигуры содержат десять test-условий: фазовый портрет и временной ряд
-ошибки, абсолютный угол, командные токи, силы мышц, спайки, афференты и
-кальций. Условия выбираются по рангам заданного и начального угла без
-просмотра результата, включая нулевую цель и границы диапазона. Подробные
-каналы относятся к последнему выбранному условию. Индексы, состояния,
-токи и частоты записываются в `figures/manifest.json`. Частоты колебаний
-силы и спайков измеряются раздельно.
+In the notebook, `GENOME_PATH` is relative to the experiment directory;
+absolute paths also work. Set `CASE_SOURCE="manual"` to choose
+`INITIAL_ANGLE_DEG`, `INITIAL_SPEED_RAD_S`, `TARGET_DEG`, `KICK_TIME_S` and
+`KICK_DELTA_RAD_S`. A/B require TARGET_DEG=0. A negative kick time disables
+the kick. With `CASE_SOURCE="test"`, `TEST_INDEX` selects an exact saved-bank
+episode. `DURATION_S=None` and `FITNESS_WINDOW_S=None` keep the genome's
+settings; `PLOT_EVERY` changes recording density, not the integration step.
+Restart the kernel and run all cells after changing the Python environment.
 
-## Дополнительный опыт: подбор времён мышц на банке ±50°
+The notebook lets you choose a genome, initial condition, simulation duration
+and recording stride. The saved genome supplies its own configuration.
+Changing evaluation settings changes the protocol and should be recorded.
+Plots show angle/velocity, muscle force and calcium, neuron activity,
+afferents and phase portraits; C also shows command currents. Ten selected
+test conditions provide an illustrative ensemble, not a replacement for
+evaluation of the full bank. Selection uses condition ranks, not outcomes.
+The detailed subsystem panels refer to one stated episode. Muscle-force
+oscillation frequency and neuronal firing rate are measured separately.
 
-Этот опыт начинается с `genomes/06_angles50.json`, победителя последнего
-этапа исходной цепочки. Он проверяет, улучшится ли удержание целевого угла
-при изменении только временных констант мышц. Предыдущие геномы, результаты,
-банки и конфигурации пяти этапов сохраняются.
+`SHOW_TEST_ENSEMBLE=False` disables the ensemble. `SAVE_OUTPUT=True` saves
+PNG, NPZ, the genome and protocol in a new timestamped directory under
+`../results/C_setpoint/notebook_activity/`. The notebook source contains no stored
+output images. Choose the environment installed from `../requirements.txt`.
 
-Полный профиль: [configs/muscle_times.json](configs/muscle_times.json).
-Запуск: [src/muscle_times.py](src/muscle_times.py).
+## Selected results
 
-| Изменяемый параметр | Начальное значение, мс | Границы, мс |
-|---|---:|---:|
-| `muscles.flexor.tau_c` | 71 | 50–250 |
-| `muscles.flexor.tau_1` | 130 | 50–250 |
-| `muscles.extensor.tau_c` | 71 | 50–250 |
-| `muscles.extensor.tau_1` | 130 | 50–250 |
+<!-- RESULTS_START -->
+Chain status: **completed**.
 
-Это четыре независимых гена с линейной нормировкой `u=(tau−50)/200`.
-Все остальные 48 физических параметров контроллера и восемь коэффициентов
-кубических команд фиксируются **на фактических значениях победителя**.
-Изменение его конфигурации не переоценивает и не округляет эти значения:
-перед запуском проверяется побитное совпадение исходной физической модели
-и командных токов. Подмена исходного JSON проверяется по SHA-256.
+Each stage winner is selected by validation fitness only. Reproduction means
+a complete training run from the same parent with the same seed, M and G.
 
-Сохраняются банки пятого этапа: цели и начальные углы ±50°, скорость
-±1 рад/с; train/validation/test — 40/108/408 эпизодов. Длительность — 10 с,
-окно fitness — последние 2 с, допуск угловой ошибки — ±5°.
-Fitness `v3_rate_quad` и его коэффициенты не меняются.
+| Stage | M × G | Train fitness; success | Validation fitness; success | Test fitness; success | Test F/E rates, Hz | Reproduction |
+|---|---:|---|---|---|---|---|
+| ±10° | 30 × 300 | 0.958705; 40/40 | 0.950801; 108/108 | 0.952563; 408/408 | 21.93 / 22.29 | 7 genomes, 48 arrays matched |
+| ±20° | 50 × 450 | 0.921615; 40/40 | 0.898311; 108/108 | 0.903420; 408/408 | 25.53 / 24.06 | 7 genomes, 57 arrays matched |
+| ±30° | 30 × 500 | 0.712526; 38/40 | 0.762522; 108/108 | 0.597232; 399/408 | 24.83 / 27.49 | 7 genomes, 60 arrays matched |
+| ±40° | 25 × 500 | 0.448979; 24/40 | 0.534949; 84/108 | 0.455153; 317/408 | 25.68 / 30.23 | 7 genomes, 60 arrays matched |
+| ±50° | 10 × 500 | 0.269164; 21/40 | 0.338189; 72/108 | 0.379025; 278/408 | 25.40 / 27.47 | 6 genomes, 60 arrays matched |
 
-Сетка состоит из 81 независимого обучения: M=10,15,…,50 и G=100,150,…,500.
-В каждом запуске seed=42, вероятность мутации одного из четырёх генов
-p=0,3, σ мутации уменьшается по косинусному расписанию 0,20→0,015.
-Начальная популяция формируется заново: первая особь — исходные времена
-71/130/71/130; остальные — Gaussian-отклонения σ_init=0,1 в нормированных
-координатах с отражением от границ. Последние `max(1, M//4)` особей заменяются
-равномерной выборкой по всему четырёхмерному диапазону. При линейной шкале
-σ_init=0,1 соответствует 20 мс до отражения. Поэтому поиск включает как
-окрестность родителя, так и весь разрешённый диапазон времён.
+Stage 1: `genomes/02_angles10.json`; selected run `G300/N30`.
+Parent on the same test bank: fitness=0.411513, success 168/408. After training: fitness=0.952563, success 408/408.
+Late-window RMSE: 5.3140° → 0.6190°. Both neurons are active in the late window in 408/408 test episodes.
 
-Генетические операторы прежние: элитизм, турниры, скрещивание, Gaussian-мутации
-и 5% вероятность равномерного иммигранта при создании потомка. Отбор внутри
-обучения идёт по train. Победитель выбирается по validation среди сохранённых
-контрольных поколений 30,60,100,150,…,500 и последнего поколения запуска.
-Выбор среди 81 запусков также использует только validation; test служит
-для отчёта. После отбора выполняется полный повтор выбранного M×G от того
-же исходного контроллера. Проверяются геномы, все массивы и история без
-времени выполнения. Дополнительно проверяется неизменность всех замороженных
-параметров и команд.
+![Stage 1 dynamics](figures/stage1.png)
 
-Команды из каталога `C_setpoint`:
+Stage 2: `genomes/03_angles20.json`; selected run `G450/N50`.
+Parent on the same test bank: fitness=0.541970, success 294/408. After training: fitness=0.903420, success 408/408.
+Late-window RMSE: 2.9421° → 0.7884°. Both neurons are active in the late window in 408/408 test episodes.
+
+![Stage 2 dynamics](figures/stage2.png)
+
+Stage 3: `genomes/04_angles30.json`; selected run `G500/N30`.
+Parent on the same test bank: fitness=0.502289, success 329/408. After training: fitness=0.597232, success 399/408.
+Late-window RMSE: 2.5939° → 1.9099°. Both neurons are active in the late window in 407/408 test episodes.
+
+![Stage 3 dynamics](figures/stage3.png)
+
+Stage 4: `genomes/05_angles40.json`; selected run `G500/N25`.
+Parent on the same test bank: fitness=0.423927, success 279/408. After training: fitness=0.455153, success 317/408.
+Late-window RMSE: 3.7539° → 3.2395°. Both neurons are active in the late window in 405/408 test episodes.
+
+![Stage 4 dynamics](figures/stage4.png)
+
+Stage 5: `genomes/06_angles50.json`; selected run `G500/N10`.
+Parent on the same test bank: fitness=0.322666, success 234/408. After training: fitness=0.379025, success 278/408.
+Late-window RMSE: 8.3724° → 11.6000°. Both neurons are active in the late window in 365/408 test episodes.
+
+![Stage 5 dynamics](figures/stage5.png)
+
+![Learning curves for all five stages](figures/learning.png)
+
+Full five-stage replay in an isolated minimal copy: **passed**. All genomes and numerical arrays matched; each parent was produced again by the preceding stage.
+<!-- RESULTS_END -->
+
+## Additional experiment: four muscle time constants
+
+Start from `06_angles50.json`. Only tau_c and tau_1 for each muscle are
+mutable; each uses the linear coordinate u=(tau-50)/200 with bounds 50–250 ms.
+The initial values are 71/130/71/130 ms. All other 48 physical parameters and
+eight command coefficients are fixed at the selected parent values, checked
+exactly before training. Parent identity is checked by SHA-256.
+
+The stage-5 banks, duration, fitness window and penalties are unchanged.
+Population construction is the same four-dimensional Gaussian/uniform
+mixture; sigma_init=0.1 corresponds to 20 ms before reflection. The full grid
+contains 81 runs, with seed=42, p=0.3 and mutation sigma 0.20→0.015.
+Selection uses validation, followed by complete repetition from the same
+parent. The selected budget is **M=45, G=150**. The reproduction command
+sets both values explicitly; `configs/muscle_times.json` retains the baseline
+defaults M=10, G=500 used when no overrides are supplied.
 
 ```bash
-# Проверить четыре координаты, банки и размер сетки.
 python src/muscle_times.py check --workers 4
-
-# Полный поиск, повтор победителя, оценки и рисунки.
-python src/muscle_times.py sweep --jobs 4 --workers 4 --publish \
-  --output ../results/C_setpoint/muscle_times_20261127
-
-# Продолжить прерванный поиск с проверкой уже готовых запусков.
-python src/muscle_times.py sweep --jobs 4 --workers 4 --publish --resume \
-  --output ../results/C_setpoint/muscle_times_20261127
-
-# Пример одного обучения, без перебора сетки.
-python src/muscle_times.py train --population 30 --generations 500 --workers 4 \
-  --output ../results/C_setpoint/muscle_times_single
-
-# Состояние всей процедуры и количество готовых запусков.
-python -m json.tool ../results/C_setpoint/muscle_times_20261127/status.json
-python -m json.tool ../results/C_setpoint/muscle_times_20261127/sweep/status.json
+python src/muscle_times.py sweep --jobs 4 --workers 4 --publish --output ../results/C_setpoint/muscle_times_new
+python src/muscle_times.py sweep --jobs 4 --workers 4 --publish --resume --output ../results/C_setpoint/muscle_times_new
+python src/muscle_times.py train --population 45 --generations 150 --workers 4 --parent ../results/C_setpoint/reproduce/stage5/best_genome.json --output ../results/C_setpoint/reproduce_muscle_times
+cmp ../results/C_setpoint/reproduce_muscle_times/best_genome.json genomes/07_muscle_times.json
 ```
 
-`--plan-only` выводит сетку без вычислений, `--no-progress` отключает бары.
-При отдельном обучении бар считает поколения, при sweep — готовые запуски.
-Результаты находятся в отдельной папке `results/C_setpoint/muscle_times_20261127`:
-`sweep/summary.csv`, лучшие геномы каждого запуска и улучшений внутри обучения,
-`repeat`, `baseline.json`, `evaluation.json`, `reproducibility.json`, рисунки
-в `figures` и README с командами и итоговой таблицей. После успешного повтора
-`--publish` сохраняет новый геном как `genomes/07_muscle_times.json`.
-Его можно загрузить в `src/activity.ipynb` без изменения ноутбука.
-
-В NPZ популяций записаны четыре поисковые координаты. Переносимый JSON
-дополнительно содержит восемь фиксированных командных координат для
-совместимости с обычным воспроизведением C. Это не восемь дополнительных
-параметров оптимизации: их неизменность проверяется, а в описании параметров
-они отмечены `mutable=false`.
+The `train` command repeats the selected training using the newly reproduced
+C parent. It requires that parent's full portable JSON to match the included
+stage-5 genome. The `cmp` command checks byte-for-byte equality with `genomes/07_muscle_times.json`; success produces no output.
+Increasing fitness reduced strict test success in this study; both measures
+are retained below.
 
 <!-- MUSCLE_TIMES_START -->
-Состояние: **completed**.
+Status: **completed**.
 
-Изменяются только четыре мышечные константы 50–250 мс. Банки и fitness прежние.
+Only four muscle time constants vary within 50–250 ms. Banks and fitness are unchanged.
 
-Сетка: M=[10, 15, 20, 25, 30, 35, 40, 45, 50]; G=[100, 150, 200, 250, 300, 350, 400, 450, 500]; seed=42; p=0.3.
-Начальная особь — исходный геном. Остальные: Gaussian σ_init=0.1 в нормированных координатах с отражением; последняя четверть — равномерно по всему диапазону.
-Выбор по validation, test не участвует в отборе. После sweep обучение победителя полностью повторяется.
+Grid: M=[10, 15, 20, 25, 30, 35, 40, 45, 50]; G=[100, 150, 200, 250, 300, 350, 400, 450, 500]; seed=42; p=0.3.
+The first individual is the original genome. Other individuals use Gaussian sigma_init=0.1 in normalized coordinates with reflection; the final quarter is uniform across the full domain.
+Selection uses validation only; test is excluded. The selected training is repeated after the sweep.
 
-Выбрано: **45 × 150**.
+Selected: **45 × 150**.
 
-| Банк | Fitness до → после | Успех до → после | RMSE после, ° | Частоты F/E, Гц |
+| Bank | Fitness before → after | Success before → after | Final RMSE, ° | F/E rates, Hz |
 |---|---|---|---|---|
 | training | 0.269164 → 0.310440 | 21/40 → 20/40 | 23.5975 | 23.31 / 22.74 |
 | validation | 0.338189 → 0.397054 | 72/108 → 56/108 | 16.0971 | 26.75 / 25.50 |
 | test | 0.379025 → 0.422109 | 278/408 → 246/408 | 10.7943 | 27.05 / 26.13 |
 
-Времена [tau_c F, tau_1 F, tau_c E, tau_1 E], мс: [71.50092775326833, 122.14767999226109, 77.93293503748332, 115.88111077855008].
-Повтор: **passed**, геномы и численные массивы совпали.
+Times [tau_c F, tau_1 F, tau_c E, tau_1 E], ms: [71.50092775326833, 122.14767999226109, 77.93293503748332, 115.88111077855008].
+Reproduction: **passed**, genomes and numerical arrays matched.
 <!-- MUSCLE_TIMES_END -->
 
-## Ноутбук активности отдельного генома
+## Files produced by a run and status
 
-[src/activity.ipynb](src/activity.ipynb) запускает динамику одного контроллера
-без обучения. Из каталога `C_setpoint`, в окружении с установленными зависимостями:
-
-```bash
-python -m jupyter lab src/activity.ipynb
-```
-
-Выберите ядро этого Python-окружения и выполните `Restart Kernel and Run All Cells`.
-В ячейке «Параметры запуска» задайте `GENOME_PATH`. По умолчанию загружается
-`genomes/06_angles50.json`; доступны также начальный C-геном и результаты
-любого из пяти этапов. Для контроллера ±20°, прошедшего 408/408 тестов своего
-банка, выберите `genomes/03_angles20.json`. Итоговый контроллер ±50° проходит
-только часть тестов; неуспешные траектории в ноутбуке не скрываются.
-Файл `00_B_parent.json` принадлежит B и используется командой импорта.
-
-Относительные пути отсчитываются от `C_setpoint`; абсолютные пути поддерживаются.
-Все параметры, кубические коэффициенты и банки берутся из загруженного JSON.
-`CASE_SOURCE="manual"` использует `TARGET_DEG`, начальные угол и скорость,
-а `"test"` — точный эпизод `TEST_INDEX` из test-банка генома. Командные токи
-вычисляются по заданному углу, а не по текущему, и постоянны в течение эпизода.
-`DURATION_S=None` и `FITNESS_WINDOW_S=None` сохраняют настройки генома;
-переопределение меняет протокол оценки.
-
-Выводятся метрики, веса, мышечные константы, временные ряды всех подсистем,
-фазовые портреты и кривые двух командных токов от целевого угла. Дополнительно
-показываются десять траекторий test-банка: выбор по рангам целей и начальных
-состояний не зависит от результата. Это иллюстрация, не проверка всего банка;
-для отключения задайте `SHOW_TEST_ENSEMBLE=False`.
-
-`SAVE_OUTPUT=True` записывает PNG, NPZ, исходный геном и протокол запуска
-в новую папку `../results/C_setpoint/notebook_activity/<время_UTC>/`.
-Исходный ноутбук содержит код без тяжёлых результатов; картинки выводятся
-при выполнении ячеек.
-
-## Результаты
-
-<!-- RESULTS_START -->
-Состояние последовательности: **completed**.
-
-Победитель каждого этапа выбран только по validation fitness. Повтор —
-полное обучение от того же родителя с теми же seed, M и G.
-
-| Этап | M × G | Train F; успех | Validation F; успех | Test F; успех | Частоты F/E на test, Гц | Повтор |
-|---|---:|---|---|---|---|---|
-| ±10° | 30 × 300 | 0.958705; 40/40 | 0.950801; 108/108 | 0.952563; 408/408 | 21.93 / 22.29 | 7 геномов, 48 массивов совпали |
-| ±20° | 50 × 450 | 0.921615; 40/40 | 0.898311; 108/108 | 0.903420; 408/408 | 25.53 / 24.06 | 7 геномов, 57 массивов совпали |
-| ±30° | 30 × 500 | 0.712526; 38/40 | 0.762522; 108/108 | 0.597232; 399/408 | 24.83 / 27.49 | 7 геномов, 60 массивов совпали |
-| ±40° | 25 × 500 | 0.448979; 24/40 | 0.534949; 84/108 | 0.455153; 317/408 | 25.68 / 30.23 | 7 геномов, 60 массивов совпали |
-| ±50° | 10 × 500 | 0.269164; 21/40 | 0.338189; 72/108 | 0.379025; 278/408 | 25.40 / 27.47 | 6 геномов, 60 массивов совпали |
-
-Этап 1: `genomes/02_angles10.json`; выбранный запуск `G300/N30`.
-Родитель на том же test-банке: fitness=0.411513, успех 168/408. После обучения: fitness=0.952563, успех 408/408.
-Поздняя RMSE: 5.3140° → 0.6190°. Оба нейрона активны в позднем окне в 408/408 тестах.
-
-![Динамика этапа 1](figures/stage1.png)
-
-Этап 2: `genomes/03_angles20.json`; выбранный запуск `G450/N50`.
-Родитель на том же test-банке: fitness=0.541970, успех 294/408. После обучения: fitness=0.903420, успех 408/408.
-Поздняя RMSE: 2.9421° → 0.7884°. Оба нейрона активны в позднем окне в 408/408 тестах.
-
-![Динамика этапа 2](figures/stage2.png)
-
-Этап 3: `genomes/04_angles30.json`; выбранный запуск `G500/N30`.
-Родитель на том же test-банке: fitness=0.502289, успех 329/408. После обучения: fitness=0.597232, успех 399/408.
-Поздняя RMSE: 2.5939° → 1.9099°. Оба нейрона активны в позднем окне в 407/408 тестах.
-
-![Динамика этапа 3](figures/stage3.png)
-
-Этап 4: `genomes/05_angles40.json`; выбранный запуск `G500/N25`.
-Родитель на том же test-банке: fitness=0.423927, успех 279/408. После обучения: fitness=0.455153, успех 317/408.
-Поздняя RMSE: 3.7539° → 3.2395°. Оба нейрона активны в позднем окне в 405/408 тестах.
-
-![Динамика этапа 4](figures/stage4.png)
-
-Этап 5: `genomes/06_angles50.json`; выбранный запуск `G500/N10`.
-Родитель на том же test-банке: fitness=0.322666, успех 234/408. После обучения: fitness=0.379025, успех 278/408.
-Поздняя RMSE: 8.3724° → 11.6000°. Оба нейрона активны в позднем окне в 365/408 тестах.
-
-![Динамика этапа 5](figures/stage5.png)
-
-![Кривые пяти обучений](figures/learning.png)
-
-Полный повтор пяти этапов в отдельной минимальной копии: **passed**. Все геномы и численные массивы совпали; каждый родитель получен заново на предыдущем этапе.
-<!-- RESULTS_END -->
-
-Улучшение оценивается сравнением родителя и потомка на одном банке.
-Fitness разных диапазонов не является сравнением на одинаковых условиях.
-Успех относится к сохранённым эпизодам, а не ко всем точкам непрерывного
-диапазона начальных состояний.
-
-## Результаты на диске и контроль выполнения
-
-В `../results/C_setpoint/chain_20261126/stageN` находятся `sweep`, `repeat`,
-оценка родителя и оценка победителя. `sweep/summary.csv` содержит все
-завершённые гиперпараметры и результаты. Каждый запуск сохраняет родителя,
-эффективные JSON, provenance среды, снимок кода, геномы, популяции, RNG,
-банки и истории. Улучшения находятся в `training/best_genomes`, текущий
-указатель — `training/selection.json`.
-
-`full_repeat` содержит отдельную копию исходников и повтор пяти этапов.
-Тяжёлые данные находятся в `results` и исключены из Git. Комплект
-эксперимента содержит конфиги, семь геномов, код и шесть компактных рисунков.
+Runs contain their input configuration, training settings, source hashes,
+source snapshot, parent (when applicable), selected genome, bank metrics,
+population checkpoints, RNG state and train/validation histories. These are
+local outputs under `../results/C_setpoint/` and are not committed. Current stage
+configs, selected genomes and compact figures are committed.
 
 ```bash
-python -m json.tool ../results/C_setpoint/chain_20261126/status.json
-python -m json.tool ../results/C_setpoint/chain_20261126/stage1/sweep/status.json
-python -m json.tool ../results/C_setpoint/chain_20261126/full_repeat/status.json
+python -m json.tool ../results/C_setpoint/reproduce/status.json
+python -m json.tool ../results/C_setpoint/reproduce/stage1/training/progress.json
 ```
 
-Последняя команда применяется после начала полного повторения. Для
-текущего этапа замените `stage1` его номером. Прогресс одного обучения:
-`stageN/sweep/G.../N.../training/progress.json`; журналы — `sweep/logs`.
-Для изменения банков создайте копию JSON и передайте `--config`;
-переписывать код динамики или эксперимента не требуется.
+To repeat the post-refactoring check documented in the project overview,
+replace `reproduce` with a new output name. The check performed on 30 November
+2026 uses `refactor_20261130`; its commands and outcome are recorded in the
+main computational README. Reference checking never updates the reference
+to make a mismatch pass.
+
+## Post-refactoring reproduction, 30 November 2026
+
+The complete selected C_setpoint chain was trained again in `../results/C_setpoint/refactor_20261130` using the commands above with a new output name. Stage reference checks, complete archived numerical arrays, non-time histories and portable genomes matched exactly. Each parent was produced again by the preceding stage. No reference or published genome was changed.
+
+Stage 1 used four workers; stages 2–5 used twelve. The four-time-constant run was also repeated at M=45/G=150 with twelve workers, starting from the freshly reproduced stage-5 genome. Its genome and all numerical outputs matched the selected archive, including the 246/408 test success count.

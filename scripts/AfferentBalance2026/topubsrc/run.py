@@ -412,7 +412,7 @@ def write_configured_grid_readme(root, state, config):
     lines=['# Независимый sweep из конфигурации', '',
            f"План: **{state['expected']}** независимых обучений. Инициализация: `configuration`; обученные геномы не используются.",
            '', '## Команда запуска', '',
-           'Запускать из `topubsrc`; нужен новый выходной каталог. Установка: `python -m pip install -r requirements-reproducible.txt`.',
+           'Запускать из `topubsrc`; нужен новый выходной каталог. Установка: `python -m pip install -r requirements.txt`.',
            '', '```bash',shlex.join(state['command']),'```','',
            'Для повторения можно передать сохранённый здесь `genome_cfg.json` через `--config` и задать новый `--output`.',
            'Проверка плана без расчётов: та же команда с `--plan-only`. `--genome` у команды grid отсутствует.',
@@ -761,7 +761,7 @@ def main(argv=None):
     p = sub.add_parser('activity', help='Measure both neurons on all tests of a frozen run; no selection')
     p.add_argument('--run', type=Path, required=True)
     p = sub.add_parser('study', help='Fresh P_cross < 0.1 sweep and seven baseline profiles; 43 searches')
-    p.add_argument('--output', type=Path, default=Path('fresh_results'))
+    p.add_argument('--output', type=Path, default=Path('results/legacy/study'))
     p.add_argument('--workers', type=int, default=10)
     p.add_argument('--jobs', type=int, default=2)
     p = sub.add_parser('grid', help='Fresh grid with live checkpoints; historical A needs its explicit configuration')

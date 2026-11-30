@@ -140,10 +140,10 @@ def sweep(spec,output,parent=None,jobs=4,workers=None,plan_only=False,resume=Fal
 
 
 def report_text(state):
-    lines=[f'Состояние последовательности: **{state["status"]}**.', '',
-        'Победитель каждого этапа выбран только по validation fitness. Повтор —',
-        'полное обучение от того же родителя с теми же seed, M и G.', '',
-        '| Этап | M × G | Train F; успех | Validation F; успех | Test F; успех | Частоты F/E на test, Гц | Повтор |',
+    lines=[f'Chain status: **{state["status"]}**.', '',
+        'Each stage winner is selected by validation fitness only. Reproduction means',
+        'a complete training run from the same parent with the same seed, M and G.', '',
+        '| Stage | M × G | Train fitness; success | Validation fitness; success | Test fitness; success | Test F/E rates, Hz | Reproduction |',
         '|---|---:|---|---|---|---|---|']
     for row in state['stages']:
         s=row['selected'];e=row['evaluation']['banks'];a=row['repeat']
@@ -151,17 +151,17 @@ def report_text(state):
         rates=e['test']['mean_late_rate_hz']
         lines.append(f'| ±{20 if row["stage"]==1 else 50}° | {s["population"]} × {s["generations"]} | '
             f'{bank("training")} | {bank("validation")} | {bank("test")} | {rates[0]:.2f} / {rates[1]:.2f} | '
-            f'{a["exact_genomes"]} геномов, {a["exact_arrays"]} массивов совпали |')
-    if not state['stages']:lines.append('| Расчёты ещё не завершены | — | — | — | — | — | — |')
+            f'{a["exact_genomes"]} genomes, {a["exact_arrays"]} arrays matched |')
+    if not state['stages']:lines.append('| No completed stages yet | — | — | — | — | — | — |')
     for row in state['stages']:
         stage=row['stage'];b=row['baseline']['banks'];e=row['evaluation']['banks'];s=row['selected']
-        lines += ['', f'Этап {stage}: `genomes/{GENOMES[stage]}`; выбранный запуск `G{s["generations"]}/N{s["population"]}`.',
-            f'Родитель на том же test-банке: fitness={b["test"]["fitness"]:.6f}, успех {b["test"]["success"]}/{b["test"]["cases"]}. '
-            f'После обучения: fitness={e["test"]["fitness"]:.6f}, успех {e["test"]["success"]}/{e["test"]["cases"]}.',
-            f'Поздняя RMSE: {b["test"]["mean_late_rmse_deg"]:.4f}° → {e["test"]["mean_late_rmse_deg"]:.4f}°. '
-            f'Оба нейрона активны в позднем окне в {e["test"]["both_active_late_cases"]}/{e["test"]["cases"]} тестах.', '',
-            f'![Динамика этапа {stage}](figures/stage{stage}.png)']
-    if state['status']=='completed':lines += ['', '![Кривые обоих обучений](figures/learning.png)']
+        lines += ['', f'Stage {stage}: `genomes/{GENOMES[stage]}`; selected run `G{s["generations"]}/N{s["population"]}`.',
+            f'Parent on the same test bank: fitness={b["test"]["fitness"]:.6f}, success {b["test"]["success"]}/{b["test"]["cases"]}. '
+            f'After training: fitness={e["test"]["fitness"]:.6f}, success {e["test"]["success"]}/{e["test"]["cases"]}.',
+            f'Late-window RMSE: {b["test"]["mean_late_rmse_deg"]:.4f}° → {e["test"]["mean_late_rmse_deg"]:.4f}°. '
+            f'Both neurons are active in the late window in {e["test"]["both_active_late_cases"]}/{e["test"]["cases"]} test episodes.', '',
+            f'![Stage {stage} dynamics](figures/stage{stage}.png)']
+    if state['status']=='completed':lines += ['', '![Learning curves for both stages](figures/learning.png)']
     return '\n'.join(lines)
 
 

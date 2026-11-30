@@ -1,0 +1,255 @@
+{
+  "schema": "current_abc_report_v1",
+  "fitness_version": "v3_rate_quad",
+  "sources": {
+    "topubsrc/model.py": "05eec60bd764c62e259ed24637310a4116c4d5c3588a3480edd3a1e37c57c21a",
+    "topubsrc/genome.py": "8c476556433b289d371ff4f60a8f8b5c17a0d8e62602cd6b4fd6b30f349b7136",
+    "topubsrc/evolution.py": "7459a6a30e804699a7434276d4b492e360143d78102b258fb28a5bdde3903682",
+    "topubsrc/A_balance/src/experiment.py": "c2523d2692cc8ca6136cb274e0fe56a4e24fc33deb5dd8300324e84569ce41c2",
+    "topubsrc/B_balance/src/experiment.py": "89ebf446094d0583119660f8aea89bb0535ec88dd2376f29843c9c67cfccceb6",
+    "topubsrc/C_setpoint/src/experiment.py": "d0a8d38c9aa27e04f04c0708c9f2594f5d4a1ee28bdc7fbb5ba9bad09c5b86cc",
+    "topubsrc/A_balance/configs/stage1.json": "85c510bc1769592a5db1b5b6bd2d483b60b58188156d28e22b520f5e29bf0711",
+    "topubsrc/A_balance/genomes/01_small_angles.json": "7a1b050dcd12bd401b35ff1d89902215707b1eba68a054fba551756d38671db8",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/result.json": "3d3150fcd0bdda32e735440651c7b8ab2cfaebccbbd13d8bdeade6322dd70288",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/training.json": "09e8496d2b7e8aa3b11e749fea390cccb750e763d8a32773da8292319d1fdbb5",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/training/cases.npz": "5cddc90ce92b137dd57b546b552965f97b83bfff50913afe513fe9fcaa018d01",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/selected_training.npz": "60648050f4f3ed1c41b6c27670d1a2c6781b1e3f238a02ea9a5facea6e696302",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/training/selected_validation.npz": "502240b2ef5c2ffbfc22b2de159b8a3d835db51b340991de1673f2c7b15d676d",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/test_metrics.npz": "babf4551b93d21de7140012d66f6a5832034e97e6f95a89744dd761237bb324a",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/training/history.csv": "bd4b401a60ce3842490570b2a23d78a6babf95014d5901b7ee774e7725140a7f",
+    "topubsrc/results/A_balance/reproduction_20261125/stage1/training/validation_history.csv": "53ad2c956b2b087e21fcdade5cab2d521ae4a3922b648141451b8996aafe92f0",
+    "topubsrc/A_balance/configs/stage2.json": "fe50fe7f53ad649aac5b371ed3349e35dfa7bb711421546d2d12d907417c25cc",
+    "topubsrc/A_balance/genomes/02_angles20.json": "260b1c25fe03179f2c5e42e99325ca4d2b44ea01df05fbc7b7a174e006429ea1",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/result.json": "63f87f4d4f4f98bd394f41c42826aa3affc144e24ee0d5678a4d1030f3bb402e",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/training.json": "989b99c909a4a3ca3a409c81dbeaa34adc4261d5b040598484dde0bab7fc1c85",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/training/cases.npz": "416a48a645cd74a63dd31d96d6bfa77debb678b272c66a522ec8247a23fe58e2",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/selected_training.npz": "b4545e42c38ee26b4c88f2baed5b04f9d93e5e147faeefe1c06e739246aaea8f",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/training/selected_validation.npz": "94f0edf0739d09e0ee82c756bf3f13c25bb1d3fca67b88aa0a6d69a8fcb3fb77",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/test_metrics.npz": "b913fbc599ee54b12f414f7770c680e470547f70c5b734f906ed3b1433a6eb2c",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/training/history.csv": "f517c48340c6b8bb544c71da8460aa9b7835eecb06a10213657bbe37b78fe74c",
+    "topubsrc/results/A_balance/reproduction_20261125/stage2/training/validation_history.csv": "203e576959575f2fb564ede3541130c08b37d0c2ef91a9f2e4ca104957642fe7",
+    "topubsrc/A_balance/configs/stage3.json": "3ada19ea441ef33d4909992269d84d85497f61bd9131002de2f9f45ceb933213",
+    "topubsrc/A_balance/genomes/03_angles50.json": "6b295f8554450a2891dc65cdd56fe740a24560287ff3508b6cfd21f01ed508ba",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/result.json": "0d4d4d895bbf6e71a286e6fad926141b3920ee6ee9af9f74ece6e0a2698132f5",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/training.json": "f2f17b56a48b70d5efa6b7e3b6dee6b951531b32e926c17a4d40349b27102002",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/training/cases.npz": "f2821ab23567fbbe5d84969f1c8bb8b2445e0d34435a7ca4783318567e7bfae2",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/selected_training.npz": "5fc8d68230da5735cf01eb18b72710259a1d7734de4a28ed51785e473a921a00",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/training/selected_validation.npz": "79070b1d967be777f87b84f0d1287b14cb17b06bbd52efd173977d6de5370d29",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/test_metrics.npz": "0c1a7a09c4a1665c6ae58e2b91ee24b20c40b4ec4c83dd3b5ed57b8cb94c27fb",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/training/history.csv": "fbf18d48740d326b1214a4c51cf68521414b098fc28b5eee58fb1f50e3f73879",
+    "topubsrc/results/A_balance/reproduction_20261125/stage3/training/validation_history.csv": "67be47370cefeccd9848295a019aefd939f8078435f05911265fb07c171e0f97",
+    "topubsrc/B_balance/configs/stage1.json": "2cdecc7850d37c8e15630f6615224f904938e0c5f3be4c73694b291cdbe969a9",
+    "topubsrc/B_balance/genomes/02_angles20.json": "c074480d7696843b0324bd5fc4a6066c137b3c5580a31b06cd5be0c891b5a4ab",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/result.json": "f4ab01f66a3763f89ab50fa07c525e8d94467db978061369e6665108cb3c9f44",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/training.json": "fb66338bd8c1411f96c71022d34954943eed91745ba55e92b107add657e07f27",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/training/cases.npz": "34b103b5a6be4f7b35810a1a290b9f0d2ba3c882cd034fcda750957cacab9c0e",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/selected_training.npz": "10d866aed1ab3a16c62407bc4b57b2535d2bc86375b0f21633b1df7cd2705793",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/training/selected_validation.npz": "852e1c32d1a475e89d4175e332d28b3898bd588dfb1a9c6acedc8898a0a1a9fc",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/test_metrics.npz": "c74421d6072ca89769b9a87433f0e5ff803e3c4111ff002df2467bc8f1d29393",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/training/history.csv": "676d9bdfc3adb8b08623e1d87c9b7a57ed40261a97f9ec230ed8361c05646ce9",
+    "topubsrc/results/B_balance/chain_20261126/stage1/repeat/training/validation_history.csv": "d2ab375f783d229e19b9cacb4b30478c1a06119e045c3cab727be4be60fe9ec8",
+    "topubsrc/B_balance/configs/stage2.json": "e66e5e300dd1b1551de9603d19bcea858bb9ab84b02068d620cc36218ee316db",
+    "topubsrc/B_balance/genomes/03_angles50.json": "5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/result.json": "4c1917389563b8b65183600054aa2cd572c355aa20fab7e4e58a44673752d835",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/training.json": "7f3fcd8d70487b47bf94d576bfb6a6e313ea4fed7a84e98d7e5d04b04132d740",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/training/cases.npz": "b581d2a4c268a914671ac128b4234fbac18fd81ca3924f9722545bac67ec235b",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/selected_training.npz": "e6bfd58f329217fba90fa09cb16aae898a96ffc2c50be73b0ce13a3d6c4eb493",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/training/selected_validation.npz": "23b1adabc3ebc67065e4b138947e89f8362c10e2b4f901244b0a4bd8e42f815d",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/test_metrics.npz": "1006b5c16b2ed9ccfa574e0a4fbdd3b54ea6db0e1df70f34e85983d447855c7e",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/training/history.csv": "13ad1974d95fa5644761135a688470d80cb86da1b2c25cb1d6106d13ab4e8ba4",
+    "topubsrc/results/B_balance/chain_20261126/stage2/repeat/training/validation_history.csv": "97fd744b1b8f7f652b49521d5b833b4be568f45af7a05f08a795d57c9d5ff752",
+    "topubsrc/C_setpoint/configs/stage1.json": "2add92486531de86abdd7bfbdd4647ca1e8aac5bd47cd5f6b920273a42e342b2",
+    "topubsrc/C_setpoint/genomes/02_angles10.json": "6b2ae65ed738c559e11f5b9899a673462bcf18421ea0a6ede9bb5c2710c7e48c",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/result.json": "88163aff5b7af4e75a282febd1b67edae11c073f321faf0126473de2d4fe704d",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/training.json": "b815fd3f4a0e803bebed4d7818aa05ad092ec86deb3db14037ba802e10fa2337",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/training/cases.npz": "be8d325e52883d254768e4f8492aa5585480bfa5a8c7a43e26a94dd64a1880e4",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/selected_training.npz": "c997fd94bebad903f1e9dc4698069f43b3f03ea96ab9a8342881a91727a9c423",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/training/selected_validation.npz": "2009c87c6a8a31bfaafd89a34edbe4f709b41998a204ef08be6831fa79124209",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/test_metrics.npz": "7ea0cd34d49d7c341d1e1fcae30aeda717bcae0d103aecdee8cc514561bb0828",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/training/history.csv": "7f5977d5481dc3986ae85a701af4216056fe68a34b4a18ddc51054a8aa4817e9",
+    "topubsrc/results/C_setpoint/chain_20261126/stage1/repeat/training/validation_history.csv": "643ac18eb789f6341206f4986a322eb1a911d12a6f9340b06c0b2b3a08020e55",
+    "topubsrc/C_setpoint/configs/stage2.json": "5882de8cb3800bf568737c07447de1ccc2bd3f8d03ec94ed50911e6c24103e42",
+    "topubsrc/C_setpoint/genomes/03_angles20.json": "986b415ba64e520d610c3d2a8890fea00e6b9943b38842ef5956dee19c95fed4",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/result.json": "4d22b13cb13b8819d5d7f8807396f345c4f5892270871b56e4ff2449664331e1",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/training.json": "c1234d6a59f0114f9210cfb024d0a44d42d5203303a1485f989a1d2c4d2fb12b",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/training/cases.npz": "e8ec5e889b6ba763eb09e98282ad3fbc675dc681535cf7f84f4d787bc0b23fc9",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/selected_training.npz": "1fa95725356aafb92b80204fd1baeb9d6f3326d1031f3a30d0dfe767844395ac",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/training/selected_validation.npz": "fb3761ffe352c44c3a99704ddd3ef51af551f937bd5cb6b18774c6bab5ffe099",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/test_metrics.npz": "7e673ac03185555d3402a3c4c4659e4520fa8d66135b05e240ec6ff657e73e41",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/training/history.csv": "5e341dfc65ad0534cb5b4c8b34e60c07132260f5908511e5c245d5cad3491351",
+    "topubsrc/results/C_setpoint/chain_20261126/stage2/repeat/training/validation_history.csv": "71887e1a15e0be8f0ef4c3ea12c11366a77a32b55447c366f683269eb8554bc5",
+    "topubsrc/C_setpoint/configs/stage3.json": "df4214a0727200e1b6ed7648dbc5cc4125ee077579ce114a02ce23b07962e4ed",
+    "topubsrc/C_setpoint/genomes/04_angles30.json": "2bd66dd564b7296664aae37a59757dcfdb80bec8081a3c0631ae8d7c3506f5e5",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/result.json": "1e15b09a0126ddb9c9374e2abc5c957364d5a16f1c3f99087a136c697e3920a9",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/training.json": "6343edc6e14292752e4a52ec3f1d2f9bf9eda8d545fb845a4667fa493071c1cf",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/training/cases.npz": "fd1735bd89b87fd253a5e7bc00d6c6040c1d4965df099c0608f318b9ae108b1f",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/selected_training.npz": "dd8dfe3e0b6802d4366c175f6953e73ecfb31d213ddcb50bb70646f0f6805864",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/training/selected_validation.npz": "61e91f381f4a5b9252ecd9f0f0afb849c63d503b4f9edd4af9cd9bd255c45e79",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/test_metrics.npz": "1044eca6c3abe8d83a5dc68744d5a89e58a5aecbab0d72328d1fcadaa6c7ab81",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/training/history.csv": "8bbeaf0828d8a208b2f8a1cdc835a7180845301676d4b2a47d618ceaa558f59a",
+    "topubsrc/results/C_setpoint/chain_20261126/stage3/repeat/training/validation_history.csv": "91041a24065111bc575c515ee67198de1e5822e6a608090356753b878405507a",
+    "topubsrc/C_setpoint/configs/stage4.json": "970a69a974f180974fc5cd9c5b0ce83eb3cb468ac22ef790ee4c8cfcb0c48ab9",
+    "topubsrc/C_setpoint/genomes/05_angles40.json": "29e3bb10b49328e866464d4fe555041cc4ba483a5465a07aa73ce4fe56bccb97",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/result.json": "5b1a1a0a93cc5c418192320ebb2a5ac703b0f14ce495c547eb9181ed07ca37fd",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/training.json": "20e6506d6381953b23d5353158207074d2512b043da3476adf409725df785140",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/training/cases.npz": "b211652984e7096fd9fd71056b120ceec32da04fd09dd814ad44acf456e178bb",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/selected_training.npz": "a041439edfa31aae93628982ae103fa8a09ad90813ab7005e02c658b15b9d43c",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/training/selected_validation.npz": "75ed5f48eeb778b27ffba64cbbac5f5037e9e2706fa39216a7ef3329204c7e7f",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/test_metrics.npz": "7fb3c9118acc1f5239d7661402292180a5df1e00acd274edcdf4e208d9dc010a",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/training/history.csv": "2f4da459325126f1fc0148e79bf2406844b1b3caae07242aad10b81ea6090273",
+    "topubsrc/results/C_setpoint/chain_20261126/stage4/repeat/training/validation_history.csv": "75e098be76b3a6360872d851bed8b367c11c3104779388d2d54b042921797a90",
+    "topubsrc/C_setpoint/configs/stage5.json": "01ca42f643c1733359e0dd56fbe290d52632161b20ce462106d00db745a5ea6d",
+    "topubsrc/C_setpoint/genomes/06_angles50.json": "014a9ceb210e083092e4aefac7ddc0e8bdab5283cd739abf1cacea84f14ee437",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/result.json": "023e2f87d3e4ee51104699558e4fc8365be31c0681b0dfb4259069595c60580e",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/training.json": "88d3723759bb74022f368d1dc91023febea1dc39dfbac2a65f30fa3497b463af",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/training/cases.npz": "752793d5bcfc0531f833683b97ba4529ee4f5fd9ff8a4976565f55e92affe6a5",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/selected_training.npz": "e8700c8e06490f88d96eb4a7ae4df64e7e12074279680065dfe42514428c4b1d",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/training/selected_validation.npz": "3e959a1570d9a9191eaf1384ce665e6b300aa0eb59b8b3a8f2f75a0c85aea92a",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/test_metrics.npz": "32ee75469b9d717d75ace7759b6b66dc876a6847070eefc84a22c87622ada567",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/training/history.csv": "62fccf80c24b4c32f12c59a685027d43dd912c656d1dd96d596a96be1a00c337",
+    "topubsrc/results/C_setpoint/chain_20261126/stage5/repeat/training/validation_history.csv": "974a3226e8fe4f3632d736c82a7cbfeda04fac6f43128d533edcd75a6b5dfa91",
+    "topubsrc/C_setpoint/configs/muscle_times.json": "4a6d5dc1eb9264feef3f6e32b7d746b94368247ef25da3cbbfd333bbcb993cb2",
+    "topubsrc/C_setpoint/genomes/07_muscle_times.json": "0883f4dc097382209a0883b7e8ccf4787840348e63f97099b33baad5902e8953",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/result.json": "07c87565346ddab7045fb1b8c59f2384b6010e6c885146e7dc989cefe82593cb",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/training.json": "d20e311334fea19099bbc2574411ad8d20d9ab1e4c0f33dd71c4589f49ceb276",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/training/cases.npz": "752793d5bcfc0531f833683b97ba4529ee4f5fd9ff8a4976565f55e92affe6a5",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/selected_training.npz": "3164c0d362886e3f151760a89d05b1a8366bccd1b9b727edd64e5933f7201f07",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/training/selected_validation.npz": "87f39f061286fe1ca36b9c44e898edf441b8fb1d8eece651945711b8bb953f74",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/test_metrics.npz": "867d7c46caba150efea18532c38a2a7f3b7c1f681d9d282ec4dc2bdf13ab214e",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/training/history.csv": "549057f1848217d067a35007ce9aeddd971dfd4bc5e9625824f51c6117e8bf59",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/repeat/training/validation_history.csv": "f48968c342dff280b4d4d4ebcc3eb08685cf7d58acb812c92ff5591ab83db290",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/tau120/comparison.json": "ef8a29badf14c97b7999346eaca2f722facc897f2ad00a9e8586e3f48f76a35f",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/tau120/genome_tau120.json": "c133ab359aedd9886b58b778b1596f9e67e0fcf2545fbe95f57486b987d2c695",
+    "topubsrc/results/A_balance/reproduction_20261125/status.json": "8037faf91d2c1b1c56727a8c7cd295c5e4baedacddb3d2ab3f78299130e13564",
+    "topubsrc/results/B_balance/chain_20261126/status.json": "a1e2141058e619dfa6b24f085a6763d3ed2675c372f90df4dc56dc7747b37598",
+    "topubsrc/results/C_setpoint/chain_20261126/full_repeat/status.json": "f86bbed93c7af76d701f84c188bcfcad9d75f44107d4bb7dd6370d08c6292086",
+    "topubsrc/results/C_setpoint/muscle_times_20261127/reproducibility.json": "856cd72a5e86566f11de91baf784b59f0dc55d95ab1091b94a332b5c0d557114"
+  },
+  "data_sha256": "ee2bdf24f7dc200a3d74825d1258f29595d812dd555cc12d844113f4a3e6281f",
+  "builder_sha256": "f03023a1c2d19920dfe32d63e3cbe28f1793670dc57fcb77cc3e4a94c3e34469",
+  "template_sha256": "38ecd5f36fc6ba13592b61fbc75dc284fe0bbd60d8f3c074a82d2711eb0040f2",
+  "checks": {
+    "fresh_metrics_exact": true,
+    "plotted_metrics_exact": true
+  },
+  "repeats": {
+    "A": {
+      "source": "topubsrc/results/A_balance/reproduction_20261125/status.json",
+      "status": "passed",
+      "stages": [
+        {
+          "stage": 1,
+          "status": "passed",
+          "exact_genomes": 11,
+          "exact_arrays": 60,
+          "parent_is_fresh_predecessor": false
+        },
+        {
+          "stage": 2,
+          "status": "passed",
+          "exact_genomes": 11,
+          "exact_arrays": 45,
+          "parent_is_fresh_predecessor": true
+        },
+        {
+          "stage": 3,
+          "status": "passed",
+          "exact_genomes": 12,
+          "exact_arrays": 54,
+          "parent_is_fresh_predecessor": true
+        }
+      ]
+    },
+    "B": {
+      "source": "topubsrc/results/B_balance/chain_20261126/status.json",
+      "status": "completed",
+      "stages": [
+        {
+          "status": "passed",
+          "exact_genomes": 10,
+          "exact_arrays": 57,
+          "histories_identical_except_elapsed": true,
+          "best_genome_sha256": "c074480d7696843b0324bd5fc4a6066c137b3c5580a31b06cd5be0c891b5a4ab"
+        },
+        {
+          "status": "passed",
+          "exact_genomes": 12,
+          "exact_arrays": 54,
+          "histories_identical_except_elapsed": true,
+          "best_genome_sha256": "5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952"
+        }
+      ]
+    },
+    "C": {
+      "source": "topubsrc/results/C_setpoint/chain_20261126/full_repeat/status.json",
+      "status": "passed",
+      "stages": [
+        {
+          "stage": 1,
+          "status": "passed",
+          "exact_genomes": 7,
+          "exact_arrays": 48
+        },
+        {
+          "stage": 2,
+          "status": "passed",
+          "exact_genomes": 7,
+          "exact_arrays": 57
+        },
+        {
+          "stage": 3,
+          "status": "passed",
+          "exact_genomes": 7,
+          "exact_arrays": 60
+        },
+        {
+          "stage": 4,
+          "status": "passed",
+          "exact_genomes": 7,
+          "exact_arrays": 60
+        },
+        {
+          "stage": 5,
+          "status": "passed",
+          "exact_genomes": 6,
+          "exact_arrays": 60
+        }
+      ]
+    },
+    "Cτ": {
+      "source": "topubsrc/results/C_setpoint/muscle_times_20261127/reproducibility.json",
+      "status": "passed",
+      "detail": {
+        "status": "passed",
+        "exact_genomes": 5,
+        "exact_arrays": 39,
+        "histories_identical_except_elapsed": true,
+        "best_genome_sha256": "0883f4dc097382209a0883b7e8ccf4787840348e63f97099b33baad5902e8953",
+        "frozen_physical_genes_exact": true,
+        "frozen_commands_exact": true
+      }
+    }
+  },
+  "report_sources": {
+    "references.bib": "2e7d209b18566ac2888270994f1324d618c6baca38fdb91854e7409b85c7d006",
+    "build_pdf.py": "a3aaa15eb409f93bea0e081df1c43bba63715496416880014e0b3101e9165c7f",
+    "pdf_header.tex": "27d4cc709c5ceff0b67de8f523a12fc1d8709f666cea96e710064730fe662220"
+  },
+  "documents": {
+    "REPORT.md": "a909cb41344020586ea50abacc7d88def2e9c1741ed7724c1b680ae1a621cbb2",
+    "APPENDIX_PARAMETERS.md": "841a26342a0ed9b0eafc5064f9451d5d327dd276297881ba1a6c841497cb58da"
+  },
+  "rendering_environment": {
+    "python": "3.10.20",
+    "numpy": "2.2.5",
+    "matplotlib": "3.10.9"
+  },
+  "figures": {
+    "01_model.png": "46daa1595988501e17e578dc3584c173ba1799b33b2ebfe9cab63b1b2d4805ec",
+    "02_learning.png": "bbd1116952a83d152d8fcf6175bef2960585cf83eec0ea9c23dd3e1adce6fd1c",
+    "03_balance.png": "f8f1a91686a9e2244d3a389afbac9e0fced30fe36193481d33dd0a52c28d7f95",
+    "04_setpoint_coverage.png": "4119593c8b732ed9528925c541584f1f3b6d2f3359746f6f92b36656ab4fafd5",
+    "05_setpoint_dynamics.png": "452cd7525c5af39686b46fe607f265a766c9ea12cb1341850f2be09f0c40314f",
+    "06_muscle_times.png": "91b3cea3057427b56b1ce8121d169bca426e43a18258093d3f5a6d4194560527"
+  }
+}

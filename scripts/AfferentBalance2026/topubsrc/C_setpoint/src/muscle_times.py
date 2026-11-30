@@ -264,23 +264,23 @@ def plots(run, output):
 
 def report(state):
     protocol=state['protocol'];settings=protocol['training'];axes=protocol['sweep']
-    lines=[f'Состояние: **{state["status"]}**.', '',
-           'Изменяются только четыре мышечные константы 50–250 мс. Банки и fitness прежние.', '',
-           f'Сетка: M={axes["populations"]}; G={axes["generations"]}; seed={settings["seed"]}; p={settings["mutation_probability"]}.',
-           f'Начальная особь — исходный геном. Остальные: Gaussian σ_init={settings["initial_sigma"]} в нормированных координатах с отражением; последняя четверть — равномерно по всему диапазону.',
-           'Выбор по validation, test не участвует в отборе. После sweep обучение победителя полностью повторяется.', '']
+    lines=[f'Status: **{state["status"]}**.', '',
+           'Only four muscle time constants vary within 50–250 ms. Banks and fitness are unchanged.', '',
+           f'Grid: M={axes["populations"]}; G={axes["generations"]}; seed={settings["seed"]}; p={settings["mutation_probability"]}.',
+           f'The first individual is the original genome. Other individuals use Gaussian sigma_init={settings["initial_sigma"]} in normalized coordinates with reflection; the final quarter is uniform across the full domain.',
+           'Selection uses validation only; test is excluded. The selected training is repeated after the sweep.', '']
     if 'selected' in state:
-        s=state['selected'];lines += [f'Выбрано: **{s["population"]} × {s["generations"]}**.', '']
+        s=state['selected'];lines += [f'Selected: **{s["population"]} × {s["generations"]}**.', '']
     if 'evaluation' in state:
-        lines += ['| Банк | Fitness до → после | Успех до → после | RMSE после, ° | Частоты F/E, Гц |',
+        lines += ['| Bank | Fitness before → after | Success before → after | Final RMSE, ° | F/E rates, Hz |',
                   '|---|---|---|---|---|']
         for key,b in state['evaluation']['banks'].items():
             a=state['baseline']['banks'][key];rates=b['mean_late_rate_hz']
             lines.append(f'| {key} | {a["fitness"]:.6f} → {b["fitness"]:.6f} | '
                          f'{a["success"]}/{a["cases"]} → {b["success"]}/{b["cases"]} | '
                          f'{b["mean_late_rmse_deg"]:.4f} | {rates[0]:.2f} / {rates[1]:.2f} |')
-        lines += ['',f'Времена [tau_c F, tau_1 F, tau_c E, tau_1 E], мс: {state["muscle_times_ms"]}.',
-                  f'Повтор: **{state["repeat"]["status"]}**, геномы и численные массивы совпали.']
+        lines += ['',f'Times [tau_c F, tau_1 F, tau_c E, tau_1 E], ms: {state["muscle_times_ms"]}.',
+                  f'Reproduction: **{state["repeat"]["status"]}**, genomes and numerical arrays matched.']
     return '\n'.join(lines)
 
 
@@ -300,12 +300,12 @@ def study(spec, output, parent, *, jobs=4, workers=4, resume=False, publish=Fals
                protocol=dict(training=spec['training'],sweep=spec['sweep']))
     def save():
         write_json(root/'status.json',state)
-        commands=('Из `topubsrc`, повторить полный поиск:\n\n```bash\n'
+        commands=('From `topubsrc`, repeat the full search:\n\n```bash\n'
                   f'python C_setpoint/src/muscle_times.py sweep --config C_setpoint/configs/muscle_times.json '
                   f'--jobs {jobs} --workers {workers} --output results/C_setpoint/muscle_times_new\n```\n\n')
         if 'selected' in state:
             selected=state['selected']
-            commands+=('Повторить выбранное обучение от того же исходного генома:\n\n```bash\n'
+            commands+=('Repeat the selected training from the same original parent:\n\n```bash\n'
                        'python C_setpoint/src/muscle_times.py train --config C_setpoint/configs/muscle_times.json '
                        f'--population {selected["population"]} --generations {selected["generations"]} '
                        f'--workers {workers} --output results/C_setpoint/muscle_times_repeat_new\n```\n\n')
