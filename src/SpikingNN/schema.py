@@ -94,13 +94,30 @@ SCHEMA = {
             "properties": {
                 "dt": {"type": "number", "minimum": 0.001},
                 "duration": {"type": "number", "exclusiveMinimum": 0},
+                "record_traces": {"type": "boolean"},
+                "input_currents": {
+                    "type": "array",
+                    "items": {"$ref": "#/properties/simulation/properties/input_current"}
+                },
                 "input_current": {
                     "type": "object",
                     "properties": {
                         "type": {"type": "string", "enum": ["constant", "sine", "square", "ramp", "noise"]},
-                        "amplitude": {"type": "number"},
+                        "amplitude": {"oneOf": [
+                            {"type": "number"},
+                            {"type": "array", "minItems": 1, "items": {"type": "number"}}
+                        ]},
                         "frequency": {"type": "number", "minimum": 0},
                         "phase": {"type": "number"},
+                        "noise": {
+                            "type": "object",
+                            "properties": {
+                                "mean": {"type": "number"},
+                                "std": {"type": "number", "minimum": 0},
+                                "seed": {"type": "integer", "minimum": 0}
+                            },
+                            "additionalProperties": False
+                        },
                         "neurons": {"type": "array", "items": {"type": "integer", "minimum": 0}},
                         "amplitude_range": {
                             "type": "array",
@@ -121,6 +138,7 @@ SCHEMA = {
                 }
             },
             "required": ["dt", "duration"],
+            "not": {"required": ["input_current", "input_currents"]},
             "additionalProperties": False
         },
         "limbs": {

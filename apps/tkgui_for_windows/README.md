@@ -1,118 +1,52 @@
-# SpikingNN Simulator - Build Instructions
+# Графический редактор SpikingNN
 
-## Important: Path Requirements
+## Запуск
 
-PyInstaller does not work with non-ASCII characters in paths.
+В PowerShell из корня репозитория (Python 3.10+):
 
-**Do NOT use:** `C:\Users\Name\Рабочий стол\Project\`  
-**Use instead:** `C:\Projects\SpikingNN\`
-
-Ensure your project path contains only:
-- Latin letters (a-z, A-Z)
-- Numbers (0-9)
-- Underscores (_) or hyphens (-)
-- No spaces
-
----
-
-## Requirements
-
-- **Python 3.8 or higher**
-- **Dependencies:** `numpy`, `matplotlib`, `networkx`, `pyinstaller`
-
----
-
-## Build Instructions
-
-### 1. Prepare the Environment
-
-```cmd
-# Create virtual environment
-python -m venv venv
-venv\Scripts\activate
-
-# Install dependencies
-pip install numpy matplotlib networkx pyinstaller
-# install SpikingNN library
-cd SpikingNN
-pip install .
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -e ".[desktop]"
+.\.venv\Scripts\python apps\tkgui_for_windows\qtapp.py
 ```
 
-### 2. Run the Build Script
+## Редактирование
 
-```cmd
-build_app.bat
+Переключатель **Тема** в панели симуляции меняет оформление окна, карты и графиков. Выбор сохраняется между запусками. Нейроны обозначены кругами, их параметры открываются по щелчку.
+
+В режиме **MultiLimb** разместите нужное количество конечностей и соедините каждую стрелками с сетью. **Авто по карте** включает этот режим при добавлении первой конечности. **Только сеть** запускает сеть с нулевым афферентным входом. Все три режима используют публичный API ядра.
+
+1. Выберите **Нейрон**, **Источник** или **Конечность** и щёлкните в нужной точке карты. Каждый щелчок создаёт один объект. Конечность включает стержень, сгибатель и разгибатель.
+2. В режиме **Выбор** перетаскивайте объекты. При щелчке справа открываются свойства. Колесо меняет масштаб, средняя кнопка перемещает карту. **Вся карта** возвращает в поле зрения все объекты.
+3. В режиме **Связь** протяните стрелку от источника к получателю. Для моторного выхода выберите мышцу, для обратной связи — мышцу и рецептор Ia, II или Ib. Для самосвязи начните и закончите стрелку на одном нейроне.
+4. Щёлкните по стрелке, чтобы изменить вес. У синапса также доступны маска (−1, 0, +1) и время релаксации τ в миллисекундах. Вес W передаётся со своим знаком, как в API. Нулевая маска отключает передачу и сохраняет настроенный вес на карте. Клавиша Delete удаляет выделенную стрелку или объект вместе с его связями.
+5. В свойствах конечности введите расстояния крепления a₁ и a₂ в метрах. Это два общих геометрических параметра антагонистов в модели OneDOFLimb. Параметры сгибателя и разгибателя редактируются по отдельности.
+6. Для источника выберите постоянный ток, синус или меандр. Частота задаётся в герцах, фаза — в долях периода. У белого гауссова шума настраиваются среднее и СКО в нА. Один источник передаёт один и тот же сигнал по всем своим стрелкам с учётом их весов. Токи нескольких источников на нейроне складываются.
+
+## Сохранение и расчёт
+
+**Сохранить** записывает рядом два файла. `network.json` содержит конфигурацию для `SpikingNN.create_simulation`, включая источники, мышцы, механику и матрицы маршрутизации. `network.layout.json` хранит координаты, имена объектов и настройки отключённых элементов. Для переноса карты скопируйте оба файла. Открыть можно любой из них. Редактор также читает прежний формат Tk, включая приложенный `CPG_4_neurons_example.json`. Для сети без карты он строит начальную раскладку.
+
+**Рассчитать** (F5) запускает текущую конфигурацию в отдельном процессе через `create_simulation → run_simulation → get_results`. В строке состояния видны процент выполненных шагов и примерное оставшееся время интегрирования. Наведите указатель на индикатор, чтобы увидеть число шагов. Кнопка **Остановить** прерывает расчёт. Для запуска сохранённой сети из консоли:
+
+```powershell
+.\.venv\Scripts\spikingnn sim network.json
 ```
 
-### 3. Test the Application
+На вкладке **Динамика** в каждом окне выберите переменную и отметьте нужные **Каналы**. Меню **Окно → Добавить справа / Добавить снизу** делит выбранную область. Деления можно комбинировать, а границы перетаскивать мышью. В разных окнах можно одновременно видеть V, U, спайки, токи, переменные мышц, механику и афференты нескольких конечностей.
 
-```cmd
-cd dist\SpikingNN_Simulator
-SpikingNN_Simulator.exe
+**Пуск / Пауза**, ползунок и скорость от 0,01× до 4× управляют общей шкалой времени. Курсоры графиков отмечают текущий отсчёт. В окне **Положение конечности** красная линия показывает сгибатель, синяя — разгибатель, стрелка mg указывает направление силы тяжести. Расстояния на схеме показаны в условном масштабе для видимости коротких креплений. Угол и силы берутся из результата ядра для выбранного отсчёта.
+
+Чтобы записать ролик, отметьте **В видео** в нужных окнах и нажмите **Видео MP4…**. Редактор записывает весь расчёт с выбранной скоростью в H.264, 1280×720, 30 кадров/с, сохраняя взаимное расположение отмеченных окон. Кодек FFmpeg входит в зависимости настольного редактора. **Экспорт данных…** сохраняет полные численные ряды в CSV или NPZ.
+
+## Сборка для Windows
+
+Для сборки автономного приложения установите PyInstaller в это же окружение и из корня репозитория запустите:
+
+```powershell
+.\.venv\Scripts\python -m pip install pyinstaller
+apps\tkgui_for_windows\build_app.bat
 ```
 
----
-
-## Distribution
-
-**Copy the entire folder from `dist`:**
-
-```
-dist/
-└── SpikingNN_Simulator/      <-- Copy this entire folder
-    ├── SpikingNN_Simulator.exe
-    ├── _internal/            <-- Required!
-    └── ...
-```
-
-**Create archive for distribution:**
-```cmd
-powershell Compress-Archive -Path "dist\SpikingNN_Simulator" -DestinationPath "SpikingNN_Simulator.zip"
-```
-
-**On target computer:**
-1. Extract the ZIP archive
-2. Run `SpikingNN_Simulator.exe`
-3. Python is NOT required on the target machine
-
----
-
-## Troubleshooting
-
-| Error | Solution |
-|-------|----------|
-| `Failed to load Python DLL` | Move project to a path without Cyrillic characters or spaces |
-| `Qt plugin directory does not exist` | Ensure `matplotlib.use('TkAgg')` is at the top of main.py and PyQt5 is excluded |
-| `ModuleNotFoundError: SpikingNN` | Verify `SpikingNN/__init__.py` exists and add `--hidden-import SpikingNN.Izh_net` |
-| Icon not displaying | Delete `build/`, `dist/`, `*.spec` and rebuild |
-| Application closes immediately | Remove `--windowed` flag temporarily to see console errors |
-
----
-
-## Project Structure
-
-```
-SpikingNN_Simulator/
-├── main.py                 # Main application file
-├── SpikingNN/              # Neural network module
-│   ├── __init__.py
-│   └── Izh_net.py
-├── icon.ico                # Application icon
-├── build_app.bat           # Build script
-├── requirements.txt        # Python dependencies
-├── build/                  # Temporary build files (do not distribute)
-├── dist/                   # Final application (distribute this)
-└── README.md               # This file
-```
-
----
-
-## Notes
-
-- The executable size will be approximately 400-600 MB due to numpy and matplotlib
-- The application only works on Windows (for this build)
-- Always test on a clean machine without Python installed before distribution
-
----
-
-**Build complete. Ready for distribution.**
+Сборка находится в `apps/tkgui_for_windows/dist/SpikingNN_Simulator`. Для переноса нужна вся эта папка.

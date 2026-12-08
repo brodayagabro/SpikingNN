@@ -54,7 +54,7 @@ print(f"System type: {sim.system_type}")
 print(f"Neuron count: {sim.network.N}")
 ```
 
-### `run_simulation(simulation: Simulation, signals: dict = None, progress: bool = False) -> Results`
+### `run_simulation(simulation: Simulation, signals: dict = None, progress: bool = False, on_progress=None) -> Results`
 
 Runs a simulation with the given signals.
 
@@ -67,10 +67,35 @@ Runs a simulation with the given signals.
   simulation steps. Terminal progress is written to stderr; notebooks use the
   display supported by `tqdm.auto`. Results are unchanged.
 
+- `on_progress` accepts a callback with the completed step count, total step count
+  and elapsed integration time in seconds. It receives the initial and final
+  counts and periodic updates during a run. The desktop progress bar uses it
+  with terminal output disabled.
+
 An explicit signal dictionary replaces the configured signal. Each run generates
 the signal once. Repeated runs continue the current system state, with a local
 time axis starting at zero; create a new `Simulation` for an independent repeat.
 States are recorded before each step at `time = arange(0, duration, dt)`.
+
+For several independent generators, set `simulation.input_currents` to an array
+of signal objects. Each object's `neurons` selects input channels of `Q_app`.
+Signals on a shared channel are summed. A generator may include additive
+Gaussian white noise, for example `"noise": {"mean": 0, "std": 0.3, "seed": 17}`.
+Omitting the seed gives a fresh realization for each run. A single generator
+can still use `simulation.input_current`.
+
+Set `simulation.record_traces` to `true` for the extra histories used by the
+desktop editor. `Iapp` contains the applied input channels, `spikes` the neuron
+outputs, and `V_out` the projected network outputs. Each column of `I_syn`
+corresponds to a `[source, target]` pair in `synapses`. Named limb histories
+also include `Cn_flex`, `Cn_ext`, `x_flex`, `x_ext`, and `torque`.
+
+For MultiLimb, set `system_type` to `"fullsys"` and supply the named limbs
+in `limbs`. The API assigns two motor outputs and six afferent channels per
+limb when those sizes are omitted. Rows `2*i:2*i+2` of `P` drive the flexor
+and extensor of limb `i`. Columns `6*i:6*i+6` of `Q_aff` carry its feedback
+in flexor Ia, II, Ib then extensor Ia, II, Ib order. Read each limb's
+trajectories from `get_results(run_simulation(sim))["limbs"][name]`.
 
 **Returns:**
 - `Results`: Object containing simulation data

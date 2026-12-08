@@ -31,6 +31,7 @@ setup(
     ],
     extras_require={
         'test': ['pytest>=7', 'pytest-asyncio>=0.21', 'scipy>=1.7'],
+        'desktop': ['PyQt6>=6.5', 'pyqtgraph>=0.13.4', 'PyOpenGL>=3.1', 'imageio-ffmpeg>=0.6'],
     },
     
     entry_points={

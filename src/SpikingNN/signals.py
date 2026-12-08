@@ -18,6 +18,26 @@ Example:
 """
 
 import numpy as np
+from .schema import ValidationError
+
+
+def configured_sources(sim_config):
+    """Expand JSON signals, including older per-channel amplitude vectors."""
+    signals = sim_config.get("input_currents", [])
+    if "input_current" in sim_config:
+        signals = [sim_config["input_current"]]
+    sources = []
+    for signal in signals:
+        amplitudes = signal.get("amplitude")
+        if isinstance(amplitudes, list):
+            channels = signal.get("neurons", range(len(amplitudes)))
+            if len(amplitudes) != len(channels):
+                raise ValidationError("Expected one amplitude per input channel", field="amplitude")
+            sources.extend(dict(signal, amplitude=value, neurons=[ch])
+                           for ch, value in zip(channels, amplitudes))
+        else:
+            sources.append(signal)
+    return sources
 
 
 def generate_signal(params: dict, duration: float, dt: float) -> np.ndarray:

@@ -22,10 +22,11 @@ import asyncio
 from copy import deepcopy
 import json
 from numbers import Integral, Real
+from time import monotonic
 import numpy as np
 from tqdm.auto import tqdm
 from .schema import validate_config, ConfigurationError, ValidationError, SimulationError
-from .signals import generate_signal
+from .signals import configured_sources, generate_signal
 from .core.Izh_net import Izhikevich_IO_Network, types2params
 from .core.multi_limb import MultiLimbSystem
 from .core.factories import AfferentedLimbFactory
@@ -72,13 +73,14 @@ class Simulation:
     def _setup_system(self):
         net_config = self.config["network"]
         N = net_config["neuron_count"]
+        limb_count = len(self.config["limbs"]) if self.system_type == "fullsys" else 0
         
         # Build network parameters
         net_kwargs = {
             'N': N,
             'input_size': net_config.get("input_size", N),
-            'output_size': net_config.get("output_size", N),
-            'afferent_size': net_config.get("afferent_size", 0)
+            'output_size': net_config.get("output_size", 2 * limb_count if limb_count else N),
+            'afferent_size': net_config.get("afferent_size", 6 * limb_count)
         }
         
         # Set neuron types if provided
@@ -97,7 +99,7 @@ class Simulation:
         
         # Set connectivity mask if provided
         connectivity = net_config.get("connectivity")
-        if connectivity:
+        if connectivity is not None:
             M = np.zeros((N, N))
             for conn in connectivity:
                 if len(conn) >= 3:
@@ -216,7 +218,7 @@ def create_simulation(config_path: str) -> Simulation:
         ConfigurationError: If configuration is invalid
     """
     try:
-        with open(config_path, 'r') as f:
+        with open(config_path, 'r', encoding='utf-8-sig') as f:
             config = json.load(f)
     except FileNotFoundError:
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
@@ -267,18 +269,36 @@ def _prepare_signal(signals: dict, input_size: int, duration: float, dt: float):
                 or bounds[0] > bounds[1]):
             raise ValidationError(f"{field} must be finite [min, max] with min <= max", field=field)
 
-    return generate_signal(signals, duration=duration, dt=dt), list(indices)
+    values = generate_signal(signals, duration=duration, dt=dt)
+    if "noise" in signals:
+        noise = signals["noise"]
+        if not isinstance(noise, dict):
+            raise ValidationError("noise must be an object", field="noise")
+        mean, std = noise.get("mean", 0), noise.get("std", 0)
+        if (not all(isinstance(v, Real) and not isinstance(v, bool) and np.isfinite(v) for v in (mean, std))
+                or std < 0):
+            raise ValidationError("Invalid Gaussian noise mean or std", field="noise")
+        seed = noise.get("seed")
+        if seed is not None and (isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0):
+            raise ValidationError("Noise seed must be a non-negative integer", field="noise")
+        rng = np.random.default_rng(seed)
+        values = values + rng.normal(mean, std, len(values))
+    return values, list(indices)
 
 
-def run_simulation(simulation: Simulation, signals: dict = None, progress: bool = False) -> Results:
+def run_simulation(simulation: Simulation, signals: dict = None, progress: bool = False,
+                   on_progress=None) -> Results:
     """Run from the current state, recording each state before its time step.
 
-    With signals=None, use simulation.input_current from the configuration.
+    With signals=None, use simulation.input_current or the list input_currents
+    from the configuration. Signals on the same input channel add together.
     An explicit empty dictionary selects zero external current. The historical
     'neurons' field selects input channels, which Q_app maps to actual neurons.
     Repeated calls continue the current state with a local time axis starting
     at zero; create a new Simulation to repeat the initial conditions.
     Set progress=True to show a tqdm progress bar counting completed steps.
+    on_progress(completed, total, elapsed_seconds) receives the initial count,
+    periodic updates and the final count. Elapsed time covers integration.
 
     Returns time, V, U and, for fullsys, a 'limbs' dictionary of named histories
     (angle_q, angular_velocity_w, force_flex, force_ext and afferents).
@@ -288,8 +308,17 @@ def run_simulation(simulation: Simulation, signals: dict = None, progress: bool 
     duration = sim_config["duration"]
     t = np.arange(0, duration, dt)
     net = simulation.network
-    signal_params = sim_config.get("input_current", {}) if signals is None else signals
-    signal, indices = _prepare_signal(signal_params, net.input_size, duration, dt)
+    if signals is None:
+        sources = configured_sources(sim_config)
+    elif isinstance(signals, dict):
+        sources = configured_sources({"input_current": signals})
+    else:
+        raise ValidationError("Signals must be a dictionary", field="signals")
+    currents = []
+    for source in sources:
+        values, indices = _prepare_signal(source, net.input_size, duration, dt)
+        if values is not None:
+            currents.append((values, indices))
 
     results = {
         "time": t,
@@ -297,6 +326,14 @@ def run_simulation(simulation: Simulation, signals: dict = None, progress: bool 
         "U": np.empty((len(t), net.N)),
     }
     system = simulation.system
+    detailed = sim_config.get("record_traces", False)
+    if detailed:
+        posts, pres = np.nonzero(net.M)
+        results["I_syn"] = np.empty((len(t), len(posts)))
+        results["synapses"] = np.column_stack((pres, posts))
+        results["spikes"] = np.empty_like(results["V"])
+        results["Iapp"] = np.empty((len(t), net.input_size))
+        results["V_out"] = np.empty((len(t), net.output_size))
     if system is not None:
         results["limbs"] = {
             name: {
@@ -308,14 +345,31 @@ def run_simulation(simulation: Simulation, signals: dict = None, progress: bool 
             }
             for name in system.limb_names
         }
+        if detailed:
+            for history in results["limbs"].values():
+                for field in ("Cn_flex", "Cn_ext", "x_flex", "x_ext", "torque"):
+                    history[field] = np.empty(len(t))
 
     Iapp = np.zeros(net.input_size)
     Iaff = np.zeros(net.afferent_size)
+    total = len(t)
+    if on_progress is not None:
+        started = monotonic()
+        next_report = started + 0.25
+        on_progress(0, total, 0.)
     with tqdm(range(len(t)), disable=not progress, desc="Simulation", unit="step") as steps:
         for i in steps:
             try:
+                Iapp.fill(0)
+                for values, indices in currents:
+                    Iapp[indices] += values[i]
                 results["V"][i] = net.V_prev
                 results["U"][i] = net.U_prev
+                if detailed:
+                    results["I_syn"][i] = net.I_syn[posts, pres]
+                    results["spikes"][i] = net.output
+                    results["Iapp"][i] = Iapp
+                    results["V_out"][i] = getattr(net, "V_out", 0.)
                 if system is not None:
                     for name, limb in zip(system.limb_names, system.limbs):
                         history = results["limbs"][name]
@@ -324,15 +378,24 @@ def run_simulation(simulation: Simulation, signals: dict = None, progress: bool 
                         history["force_flex"][i] = limb.F_flex
                         history["force_ext"][i] = limb.F_ext
                         history["afferents"][i] = limb.output
+                        if detailed:
+                            history["Cn_flex"][i] = limb.Flexor.Cn
+                            history["Cn_ext"][i] = limb.Extensor.Cn
+                            history["x_flex"][i] = limb.Flexor.x
+                            history["x_ext"][i] = limb.Extensor.x
+                            history["torque"][i] = limb.Limb.M_tot
 
-                if signal is not None:
-                    Iapp[indices] = signal[i]
                 if system is not None:
                     system.step(dt=dt, Iapp=Iapp)
                 else:
                     net.step(dt=dt, Iapp=Iapp, Iaff=Iaff)
             except Exception as exc:
                 raise SimulationError(f"Simulation failed at timestep {i}: {exc}", timestep=i) from exc
+            if on_progress is not None:
+                now = monotonic()
+                if now >= next_report or i + 1 == total:
+                    on_progress(i + 1, total, now - started)
+                    next_report = now + 0.25
 
     return Results(results)
 

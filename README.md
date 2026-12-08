@@ -32,6 +32,13 @@ pip install -e '.[test]'
 python -m pytest tests -q
 ```
 
+## Desktop graph editor
+
+The PyQt6 desktop editor builds network and limb configurations on a draggable
+map, runs them through the simulation API, and plots the recorded histories.
+Install with `pip install -e ".[desktop]"` and start it with
+`python apps/tkgui_for_windows/qtapp.py`. [Desktop instructions](apps/tkgui_for_windows/README.md)
+
 ## Command Line Interface (CLI)
 
 SpikingNN provides a command-line interface for running simulations and launching the GUI.

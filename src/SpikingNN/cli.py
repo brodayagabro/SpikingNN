@@ -23,7 +23,7 @@ def run_simulation_cli(args):
     
     # Загрузка конфигурации
     try:
-        with open(args.config, 'r') as f:
+        with open(args.config, 'r', encoding='utf-8-sig') as f:
             config = json.load(f)
     except FileNotFoundError:
         print(f"❌ Ошибка: Файл конфигурации не найден: {args.config}")
