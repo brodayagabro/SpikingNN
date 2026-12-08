@@ -4,8 +4,11 @@ __pycache__/
 *.nbi
 .venv/
 .ipynb_checkpoints/
-results/
-fresh_results/
+# Retain directory placeholders, but never numerical runs or console logs.
+/results/*
+!/results/.gitkeep
+/log/*
+!/log/.gitkeep
 */reference/
 verification.json
 training_verification.json
@@ -23,3 +26,22 @@ reset_*.json
 # Commit notebook sources and selected genome JSON; regenerate numerical outputs.
 !*/explore.ipynb
 !*/genomes/*.json
+
+.pytest_cache/
+# Selected publication figures and editable notebooks.
+!A_balance/src/activity.ipynb
+!A_balance/figures/learning.png
+!A_balance/figures/stage1.png
+!A_balance/figures/stage2.png
+!A_balance/figures/stage3.png
+!B_balance/src/activity.ipynb
+!B_balance/figures/learning.png
+!B_balance/figures/stage1.png
+!B_balance/figures/stage2.png
+!C_setpoint/src/activity.ipynb
+!C_setpoint/figures/learning.png
+!C_setpoint/figures/stage1.png
+!C_setpoint/figures/stage2.png
+!C_setpoint/figures/stage3.png
+!C_setpoint/figures/stage4.png
+!C_setpoint/figures/stage5.png

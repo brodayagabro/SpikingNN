@@ -1,10 +1,12 @@
 \usepackage{fvextra}
-\usepackage{etoolbox}
 \usepackage{xurl}
 \usepackage{microtype}
-\usepackage{titlesec}
-\titleformat{\section}{\Large\bfseries\raggedright}{}{0pt}{}
-\titleformat{\subsection}{\large\bfseries\raggedright}{}{0pt}{}
+\usepackage{caption}
+\captionsetup{labelformat=empty}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\footnotesize}
 \setlength{\emergencystretch}{3em}
 \setlength{\tabcolsep}{3pt}
-\AtBeginDocument{\hypersetup{pdftitle={Афферентное управление неустойчивым маятником спайковой нейромышечной системой}}}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}

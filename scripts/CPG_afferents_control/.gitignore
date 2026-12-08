@@ -1,0 +1,20 @@
+# Generated runs stay local. Keep only the explicitly selected pilot genomes.
+/runs/**
+!/runs/**/
+!/runs/pilot_sweep/N20_G150_seed11/best_genome.json
+!/runs/pilot_sweep/N20_G150_seed29/best_genome.json
+!/runs/pilot_sweep/N50_G150_seed11/best_genome.json
+!/runs/pilot_sweep/N50_G150_seed29/best_genome.json
+!/runs/pilot_sweep/best_genome.json
+
+# Generated plots and numerical exports written beside the scripts.
+/*.npz
+/*.npy
+/*.csv
+/*.png
+/*.pdf
+/*.svg
+/*.zip
+*.log
+__pycache__/
+.ipynb_checkpoints/

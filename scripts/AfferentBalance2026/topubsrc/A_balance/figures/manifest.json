@@ -1,0 +1,173 @@
+[
+  {
+    "stage": 1,
+    "genome_sha256": "7a1b050dcd12bd401b35ff1d89902215707b1eba68a054fba551756d38671db8",
+    "test_indices": [
+      12,
+      27,
+      7,
+      17,
+      32,
+      15,
+      24,
+      47,
+      25,
+      18
+    ],
+    "detailed_case_index": 18,
+    "detailed_case": [
+      0.0,
+      0.1382106863619489,
+      0.09736147556434921,
+      -1.0,
+      0.0
+    ],
+    "detailed_late_rate_hz": [
+      10.5,
+      11.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 0.6406557669957071,
+        "force_min_N": 0.35187889776853004,
+        "force_max_N": 1.2290338012291153,
+        "force_span_N": 0.8771549034605852,
+        "significant_peaks": 8,
+        "peak_frequency_hz": 4.351339590974079,
+        "dominant_hz": 3.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 0.6711336773068031,
+        "force_min_N": 0.46947512210769976,
+        "force_max_N": 0.9006286623210452,
+        "force_span_N": 0.43115354021334545,
+        "significant_peaks": 22,
+        "peak_frequency_hz": 11.118170266836087,
+        "dominant_hz": 0.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 48,
+    "selection": "five angular ranks per kick stratum; detailed case has largest selected initial angle"
+  },
+  {
+    "stage": 2,
+    "genome_sha256": "260b1c25fe03179f2c5e42e99325ca4d2b44ea01df05fbc7b7a174e006429ea1",
+    "test_indices": [
+      37,
+      15,
+      24,
+      4,
+      10,
+      0,
+      34,
+      47,
+      11,
+      29
+    ],
+    "detailed_case_index": 29,
+    "detailed_case": [
+      0.0,
+      0.3453831689837148,
+      0.16633871683578583,
+      4.563551785762109,
+      -0.17842831803782755
+    ],
+    "detailed_late_rate_hz": [
+      9.0,
+      9.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 0.6500659177494909,
+        "force_min_N": 0.3934844027875402,
+        "force_max_N": 0.9103075925267851,
+        "force_span_N": 0.5168231897392448,
+        "significant_peaks": 9,
+        "peak_frequency_hz": 4.613876232770056,
+        "dominant_hz": 4.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 0.6615452932266571,
+        "force_min_N": 0.4533143429122615,
+        "force_max_N": 0.8779889365418275,
+        "force_span_N": 0.424674593629566,
+        "significant_peaks": 18,
+        "peak_frequency_hz": 9.049773755656108,
+        "dominant_hz": 4.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 48,
+    "selection": "five angular ranks per kick stratum; detailed case has largest selected initial angle"
+  },
+  {
+    "stage": 3,
+    "genome_sha256": "6b295f8554450a2891dc65cdd56fe740a24560287ff3508b6cfd21f01ed508ba",
+    "test_indices": [
+      26,
+      21,
+      27,
+      13,
+      5,
+      41,
+      3,
+      46,
+      24,
+      0
+    ],
+    "detailed_case_index": 0,
+    "detailed_case": [
+      0.0,
+      0.8206791075811823,
+      0.25278525379467276,
+      -1.0,
+      0.0
+    ],
+    "detailed_late_rate_hz": [
+      3.5,
+      6.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 0.1397006181572737,
+        "force_min_N": 0.003251017428673969,
+        "force_max_N": 0.3068483480158931,
+        "force_span_N": 0.30359733058721916,
+        "significant_peaks": 7,
+        "peak_frequency_hz": 5.461993627674101,
+        "dominant_hz": 0.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 0.12838225431523792,
+        "force_min_N": 0.0046327192059005045,
+        "force_max_N": 0.3117714436283818,
+        "force_span_N": 0.30713872442248125,
+        "significant_peaks": 10,
+        "peak_frequency_hz": 5.611672278338945,
+        "dominant_hz": 0.5,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 48,
+    "selection": "five angular ranks per kick stratum; detailed case has largest selected initial angle"
+  }
+]

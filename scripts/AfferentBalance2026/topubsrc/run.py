@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""One-folder entry point: train/sweep/check/simulate A|B|C, suite, or repeat.
+"""Stage-based A/B/C entry points and diagnostics of recorded computations.
 
-The seven suite searches are independent and start from configuration values.
-No published or previously trained genome is read by suite or repeat.
+Legacy configured grids remain available for recorded raw A/B inputs.
+Current public chains use each experiment's src scripts and configs/stageN.json.
 """
 import argparse
+from copy import deepcopy
 import importlib
 import json
 from pathlib import Path
@@ -15,13 +16,15 @@ from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from evolution import HERE, cli, profile_inputs, run_training, write_csv
 from genome import file_hash, write_json
 
-EXPERIMENTS = {'A':'A_balance', 'B':'B_balance', 'C':'C_setpoint_balance'}
-PROFILES = ('A:fast', 'A:slow', 'B:fast', 'B:slow', 'C:fast', 'C:slow', 'C:mirror')
+EXPERIMENTS = {'A':'A_balance', 'B':'B_balance', 'C':'C_setpoint'}
+PROFILES = ()
 
 
 def inputs(label):
     """Resolve a declared profile and its task-specific bank/staged runner."""
     experiment, profile = label.split(':')
+    if experiment in EXPERIMENTS:
+        raise ValueError(f'{experiment} uses {EXPERIMENTS[experiment]}/src/experiment.py --stage; fast/slow profiles were removed')
     folder = HERE/EXPERIMENTS[experiment]
     config, settings = profile_inputs(folder, profile)
     module = importlib.import_module(f'{folder.name}.experiment')
@@ -32,6 +35,7 @@ def table_row(label, settings, summary):
     """Report all three banks for the SAME validation-selected individual."""
     return dict(profile=label, population=settings['population'], generations=settings['generations'],
                 seed=settings['seed'], method=settings.get('method', 'joint'),
+                **{k:settings[k] for k in ('initial_sigma','mutation_probability_end') if k in settings},
                 selected_generation=summary['selected_generation'],
                 **{f'{bank}_{key}':value for bank in ('training','validation','test')
                    for key,value in summary[bank].items()})
@@ -39,6 +43,8 @@ def table_row(label, settings, summary):
 
 def suite(output, *, profiles=PROFILES, overrides=None):
     """Train all requested domains independently with full episode banks."""
+    if not profiles:
+        raise ValueError('Legacy profiles were retired; use A_balance, B_balance or C_setpoint/src/sweep.py --chain')
     output = Path(output).resolve()
     plan = []
     for label in profiles:
@@ -62,11 +68,14 @@ def suite(output, *, profiles=PROFILES, overrides=None):
 
 
 def repeat(source, output, workers=None):
-    """Restart a completed from-scratch run using its recorded inputs, not its winner."""
+    """Restart a run using its recorded starting inputs, not its final winner."""
     source = Path(source).resolve()
     provenance = json.loads((source/'provenance.json').read_text())
-    if provenance.get('initialization') != 'configuration':
-        raise ValueError('repeat requires a recorded run initialized from configuration')
+    if provenance.get('finetuning',{}).get('method')=='joint_cubic_fine_tuning':
+        from C_setpoint.src.verify import repeat as repeat_c
+        return repeat_c(source,output,workers)
+    if provenance.get('initialization') not in ('configuration','explicit_population_pool'):
+        raise ValueError('repeat requires recorded configuration or population-pool inputs')
     for filename, key in [('genome_cfg.json','configuration_sha256'), ('training.json','training_sha256')]:
         if file_hash(source/filename) != provenance[key]:
             raise ValueError(f'Changed recorded input: {filename}')
@@ -77,27 +86,44 @@ def repeat(source, output, workers=None):
     settings = json.loads((source/'training.json').read_text())
     if workers is not None:
         settings['workers'] = workers
-    module = importlib.import_module(f"{config['experiment']}.experiment")
+    module = importlib.import_module(f"{config['experiment']}.src.experiment" if config['experiment'] in ('A_balance','B_balance')
+                                     else f"{config['experiment']}.experiment")
+    extra={}
+    if provenance['initialization']=='explicit_population_pool':
+        import numpy as np
+        pool_source=source/'initial_pool_source.json'
+        if file_hash(pool_source)!=provenance['pool_source_sha256']:
+            raise ValueError('Changed initial pool provenance')
+        if file_hash(source/'initial_pool.npz')!=provenance['pool_sha256']:
+            raise ValueError('Changed initial pool coordinates')
+        with np.load(source/'initial_pool.npz') as data:extra['initial_pool']=data['normalized']
+        extra['pool_source']=pool_source
     return run_training(config, settings, output, module.make_banks,
                         runner=getattr(module, 'train_experiment', None),
-                        smoke=provenance['smoke_test'])
+                        smoke=provenance['smoke_test'], **extra)
 
 
 def activity(run):
     """Replay every test case of a frozen winner and measure both spike outputs."""
     import numpy as np
     from genome import load_solution
-    from model import simulate, measure_activity
+    from model import simulate, measure_activity, DEFAULT_SETTLE_ANGLE_DEG, validate_settle_angle
     run = Path(run).resolve()
+    if json.loads((run/'best_genome.json').read_text()).get('schema')=='afferent_cubic_setpoint_v1':
+        from C_setpoint.src.experiment import load_solution
     genome, unit = load_solution(run/'best_genome.json')
     stage = run/('polynomial' if (run/'polynomial').exists() else 'training')
     with np.load(stage/'cases.npz') as saved:
         cases = saved['test']
     with np.load(run/'test_metrics.npz') as saved:
         expected = saved['metrics']
+    if expected.ndim != 2 or expected.shape != (len(cases), expected.shape[1]) or expected.shape[1] not in (9, 13):
+        raise ValueError('Expected saved K x 9 (legacy) or K x 13 episode metrics')
+    width = expected.shape[1]
     physical, command = genome.decode(unit)
     duration=genome.controller.data['simulation']['duration_s']
     window=genome.controller.data['simulation'].get('fitness_window_s',2.)
+    settle_angle=validate_settle_angle(genome.controller.data['simulation'].get('settle_angle_deg',DEFAULT_SETTLE_ANGLE_DEG))
     rate_limit=genome.controller.data['simulation'].get('max_firing_rate_hz')
     currents=genome.currents(command,cases)
     rows = []
@@ -106,14 +132,17 @@ def activity(run):
         # A radians -> degrees -> radians round trip can alter a spike threshold.
         metrics, trace = simulate(physical,case,genome.controller.mechanics,
                                   currents=currents[index],duration_s=duration,stride=1,
-                                  fitness_window_s=window,max_firing_rate_hz=rate_limit)
+                                  fitness_window_s=window,max_firing_rate_hz=rate_limit,
+                                  settle_angle_deg=settle_angle)
         replay=dict(metrics=metrics,trace=trace,duration_s=duration,fitness_window_s=window,
                     max_firing_rate_hz=rate_limit)
-        np.testing.assert_allclose(replay['metrics'], expected[index], atol=1e-9, rtol=1e-9)
+        np.testing.assert_allclose(replay['metrics'][:width], expected[index], atol=1e-9, rtol=1e-9)
         measured = measure_activity(replay)
         rows.append(dict(index=index, case=case.tolist(), strict_success=bool(expected[index, 5]), **measured))
     valid = [r for r in rows if r['late_spike_count'] is not None]
     report = dict(genome_sha256=file_hash(run/'best_genome.json'), used_for_selection=False,
+                  settle_angle_deg=settle_angle,
+                  compared_metric_columns=width, legacy_metrics=(width == 9),
                   bank='test', cases=len(rows), complete_late_windows=len(valid),
                   output_P=physical[48:52].reshape(2,2).tolist(),
                   definition='Spikes counted at every 0.1 ms sample. Both active means at least one spike each; common bins are 1 s, not coincident spikes.',
@@ -165,11 +194,12 @@ def refresh_study(root, plan, readme_marker='STUDY_RESULTS'):
             write_json(root/f'{name}_selection.json', dict(status='completed' if len(measured)==expected else 'in_progress',
                 selection='maximum validation fitness; ties keep first in planned order', test_used_for_selection=False,
                 completed=len(measured), expected=expected, selected=selected))
-    lines=['| Run | N | G | Seed | p | Training F; success | Validation F; success | Test F; success | Both neurons active in each late 1 s bin / completed |',
-           '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+    lines=['| Run | N | G | Seed | p start → end | Initial σ | Training F; success | Validation F; success | Test F; success | Both neurons active in each late 1 s bin / completed |',
+           '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     for row in rows:
         cells=[f"{row[f'{bank}_fitness']:.6f}; {row[f'{bank}_success']}/{row[f'{bank}_cases']}" for bank in ('training','validation','test')]
-        lines.append(f"| {row['run']} | {row['population']} | {row['generations']} | {row['seed']} | {row['mutation_probability']} | "+' | '.join(cells)+f" | {row['activity_both_each_bin']}/{row['activity_complete_cases']} |")
+        end=row.get('mutation_probability_end',row['mutation_probability'])
+        lines.append(f"| {row['run']} | {row['population']} | {row['generations']} | {row['seed']} | {row['mutation_probability']} → {end} | {row.get('initial_sigma',.1)} | "+' | '.join(cells)+f" | {row['activity_both_each_bin']}/{row['activity_complete_cases']} |")
     if any('rate_limit_feasible' in row for row in rows):
         lines += ['', '| Run | Rate feasible: train / validation / test | Peak instantaneous Hz: neuron 0 / 1 | Test episodes violating rate |',
                   '|---|---|---:|---:|']
@@ -189,7 +219,7 @@ def refresh_study(root, plan, readme_marker='STUDY_RESULTS'):
     return rows
 
 
-def live_leaderboard(root, plan, persist=False):
+def live_leaderboard(root, plan, persist=False, update_project_readmes=True):
     """Read atomic incumbent pointers; rank comparable FINAL-stage validations.
 
     C's table stage uses a different validation bank and is never ranked next
@@ -215,6 +245,7 @@ def live_leaderboard(root, plan, persist=False):
                  status='completed' if done else ('test_activity' if result else 'running'),
                  population=settings['population'],generations=settings['generations'],
                  seed=settings['seed'],mutation_probability=settings['mutation_probability'],
+                 **{k:settings[k] for k in ('initial_sigma','mutation_probability_end') if k in settings},
                  selected_generation=selected['generation'],stage=stage.name,
                  current_stage_generation=progress.get('generation',selected['generation']),
                  stage_generations=progress.get('generations',settings['generations']),
@@ -239,14 +270,16 @@ def live_leaderboard(root, plan, persist=False):
                 table_stage_runs=preparatory,runs=rows)
     def render(chosen,total,complete):
         lines=[f'Completed **{complete}/{total}** searches. Running candidates are provisional; ranking uses validation only.',
-               '', '| Profile | Status | N | G budget | Best stage generation | Seed | p | Training F; success | Validation F; success | Test F; success | Rate feasible on validation |',
-               '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|']
+               '', '| Profile | Status | N | G budget | Best stage generation | Seed | p start → end | Initial σ | Training F; success | Validation F; success | Test F; success | Rate feasible on validation |',
+               '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|']
         for row in chosen:
             banks=[]
             for bank in ('training','validation','test'):
                 value=row[f'{bank}_fitness'];success=row[f'{bank}_success'];cases=row[f'{bank}_cases']
                 banks.append('—' if value is None else f'{value:.6f}; {success}/{cases}')
-            lines.append(f"| {row['profile']} | {row['status']} | {row['population']} | {row['generations']} | {row['selected_generation']} | {row['seed']} | {row['mutation_probability']} | "+' | '.join(banks)+f" | {row['validation_rate_feasible']} |")
+            end=row.get('mutation_probability_end',row['mutation_probability'])
+            rate='—' if row['validation_rate_feasible'] is None else str(row['validation_rate_feasible'])
+            lines.append(f"| {row['profile']} | {row['status']} | {row['population']} | {row['generations']} | {row['selected_generation']} | {row['seed']} | {row['mutation_probability']} → {end} | {row.get('initial_sigma',.1)} | "+' | '.join(banks)+f" | {rate} |")
         if not chosen:lines+=['','No final-stage validation candidate is available yet.']
         for row in chosen:
             lines+=['',f"{row['profile']}: `{row['run']}`; genome `{row['genome']}`."]
@@ -263,6 +296,9 @@ def live_leaderboard(root, plan, persist=False):
             if start in source and end in source:
                 a=source.index(start)+len(start);b=source.index(end,a)
                 path.write_text(source[:a]+'\n'+text+'\n'+source[b:])
+        update_readme(root/'README.md','GRID_RESULTS',content)
+        if not update_project_readmes:
+            return report
         tasks=list(dict.fromkeys(item['profile'][0] for item in plan))
         for task in tasks:
             task_plan=[p for p in plan if p['profile'][0]==task]
@@ -279,7 +315,7 @@ def export_study(root, rows):
     import numba
     import shutil
     selected=[]
-    for task in EXPERIMENTS:
+    for task in ('B','C'):
         selection=json.loads((root/f'expanded_{task}_selection.json').read_text())
         assert selection['status']=='completed'
         selected.append((task,'fast',root/f'expanded_{task}'/selection['selected']['run']))
@@ -316,7 +352,7 @@ def study_specs(bc_rate100=False):
     for budget in ((200,500) if bc_rate100 else (200,500,1000)):
         for seed in (42,43):
             for probability in (.1,.3):
-                for task in (('B','C') if bc_rate100 else EXPERIMENTS):
+                for task in ('B','C'):
                     plan.append((task+':fast',f'expanded_{task}/G{budget}/N50_p{probability:g}_seed{seed}',
                                  dict(population=50,generations=budget,seed=seed,mutation_probability=probability)))
     return plan
@@ -331,21 +367,135 @@ def inclusive_range(values):
 
 
 def grid_specs(experiments=('B','C'), populations=tuple(range(10,51,5)),
-               generations=tuple(range(100,501,50)), seeds=(42,43), mutation_probability=.3):
-    """A complete fresh fast-profile grid; order is G, population, seed, task."""
-    axes=[experiments,populations,generations,seeds]
+               generations=tuple(range(100,501,50)), seeds=(42,43), mutation_probability=.3,
+               mutation_probabilities=None, initial_sigma=None, mutation_probability_end=None):
+    """Fresh Cartesian grid; order is G, population, seed, probability, task."""
+    probabilities=(mutation_probability,) if mutation_probabilities is None else mutation_probabilities
+    axes=[experiments,populations,generations,seeds,probabilities]
     if any(not axis or len(set(axis))!=len(axis) for axis in axes):
         raise ValueError('Grid axes must be nonempty and contain distinct values')
-    if any(task not in ('B','C') for task in experiments):
-        raise ValueError('This constrained grid supports experiments B and C')
+    if any(task not in ('A','B','C') for task in experiments):
+        raise ValueError('Grid experiments must be A, B or C; A requires its explicit historical configuration')
     for axis,minimum in ((populations,3),(generations,2),(seeds,0)):
         if any(isinstance(x,bool) or not isinstance(x,int) or x<minimum for x in axis):
             raise ValueError('Grid needs population >=3, generations >=2 and nonnegative integer seeds')
-    if not 0<=mutation_probability<=1:
+    if any(isinstance(p,bool) or not isinstance(p,(int,float)) or not 0<=p<=1 for p in probabilities):
         raise ValueError('Mutation probability must lie in [0,1]')
-    return [(task+':fast',f'expanded_{task}/G{budget}/N{size}_p{mutation_probability:g}_seed{seed}',
-             dict(population=size,generations=budget,seed=seed,mutation_probability=mutation_probability))
-            for budget in generations for size in populations for seed in seeds for task in experiments]
+    optional={}
+    if initial_sigma is not None:
+        from evolution import validate_initial_sigma
+        validate_initial_sigma(initial_sigma)
+        optional['initial_sigma']=initial_sigma
+    if mutation_probability_end is not None:
+        if (isinstance(mutation_probability_end,bool) or not isinstance(mutation_probability_end,(int,float))
+                or not 0<=mutation_probability_end<=min(probabilities)):
+            raise ValueError('Final mutation probability must lie between zero and every initial probability')
+        optional['mutation_probability_end']=mutation_probability_end
+    return [(task+':fast',f'expanded_{task}/G{budget}/N{size}_p{probability:g}_seed{seed}',
+             dict(population=size,generations=budget,seed=seed,mutation_probability=probability,**optional))
+            for budget in generations for size in populations for seed in seeds
+            for probability in probabilities for task in experiments]
+
+
+def write_configured_grid_readme(root, state, config):
+    """Keep the actual launch command and initialization protocol beside results."""
+    import shlex
+    from evolution import make_genome
+    from model import fitness_parameters, FITNESS_VERSION, DEFAULT_SETTLE_ANGLE_DEG
+    settings=state['runs'][0]['training'];grid=state['grid']
+    initial_sigma=settings.get('initial_sigma',.1)
+    historical=config.get('historical_protocol')
+    final_probability=grid.get('mutation_probability_end')
+    probability_note=('p постоянно в пределах запуска' if final_probability is None else
+                      f'p снижается по косинусному расписанию от выбранного p_start до {final_probability}')
+    fixed=[p for p in config['parameters'] if not p['mutable']]
+    lines=['# Независимый sweep из конфигурации', '',
+           f"План: **{state['expected']}** независимых обучений. Инициализация: `configuration`; обученные геномы не используются.",
+           '', '## Команда запуска', '',
+           'Запускать из `topubsrc`; нужен новый выходной каталог. Установка: `python -m pip install -r requirements.txt`.',
+           '', '```bash',shlex.join(state['command']),'```','',
+           'Для повторения можно передать сохранённый здесь `genome_cfg.json` через `--config` и задать новый `--output`.',
+           'Проверка плана без расчётов: та же команда с `--plan-only`. `--genome` у команды grid отсутствует.',
+           '', '## Параметры и начальная популяция', '',
+           f"Размеры популяции: {grid['populations']}; поколения: {grid['generations']}; seed: {grid['seeds']}; начальные вероятности мутации: {grid.get('mutation_probabilities') or [grid['mutation_probability']] }. {probability_note}.",
+           f"Изменяемых координат: **{make_genome(config).size}**. Их начальные значения, границы и линейные/логарифмические шкалы берутся из `genome_cfg.json`.",
+           f'Для каждого запуска PCG64 заново инициализируется его seed. Первая особь — общие значения `value` из конфигурации. Последние `max(1,M//4)` особей равномерны в нормированном пространстве [0,1]; остальные — гауссовы отклонения от центра с initial_sigma={initial_sigma} до отражения в [0,1].',
+           'initial_sigma задаёт только начальную выборку. После отражения её стандартное отклонение ограничено допустимым диапазоном; физические границы генов не расширяются. Размер последующих мутаций задаётся отдельно через sigma_start/sigma_end.',
+           'Точный порядок выборок: матрица M×D гауссовых отклонений, замена первой строки центром, затем замена последних строк равномерными выборками. При одинаковых M и seed исходная популяция одинакова для всех G и p; каждый поиск независим.',
+           '', '| M | Центр | Гауссовы соседи | Равномерные |', '|---:|---:|---:|---:|']
+    for size in grid['populations']:
+        count=max(1,size//4);lines.append(f'| {size} | 1 | {size-count-1} | {count} |')
+    lines+=['','Фиксированные поля исключены из мутации и скрещивания:', '', '| Поле | Значение |','|---|---:|']
+    lines += [f"| `{p['name']}` | {p['value']} |" for p in fixed]
+    lines+=['', 'Границы рекуррентных весов из конфигурации (строка — принимающий нейрон, столбец — передающий):',
+            '', '| Поле | Начальное значение | Минимум | Максимум | Изменяемый |', '|---|---:|---:|---:|---|']
+    lines += [f"| `{p['name']}` | {p['value']} | {p['minimum']} | {p['maximum']} | {p['mutable']} |"
+              for p in config['parameters'] if p['name'].startswith('synapses.W.')]
+    lines += ['', 'Матрица P: строка — мышца, столбец — нейрон. Границы применяются при декодировании каждой особи, включая иммигрантов и потомков.',
+              '', '| Поле | Начальное значение | Минимум | Максимум (включительно) | Изменяемый |',
+              '|---|---:|---:|---:|---|']
+    lines += [f"| `{p['name']}` | {p['value']} | {p.get('minimum',p['value'])} | {p.get('maximum',p['value'])} | {p['mutable']} |"
+              for p in config['parameters'] if p['name'].startswith('output.P.')]
+    if state.get('cross_output_upper_exclusive') is not None:
+        lines += ['', f"Оба перекрёстных веса удовлетворяют 0 ≤ P.0.1, P.1.0 < {state['cross_output_upper_exclusive']}. Верхняя граница в JSON — ближайшее меньшее представимое число."]
+    lines += ['', f"Зеркальная симметрия исходного генома: {state.get('initial_genome_mirror_symmetric')}. "
+              f"Обязательная симметрия всех особей при мутациях: {state.get('mirror_symmetry_enforced')}. "
+              'Симметричный центр не означает симметричность всей случайной популяции.']
+    sim=config['simulation']
+    tolerance=sim.get('settle_angle_deg',DEFAULT_SETTLE_ANGLE_DEG)
+    lines += ['', f'Строгий допуск по ошибке угла: ±{tolerance}°, полная ширина {2*tolerance}°. '
+              'Порог скорости 0,35 рад/с, срок установления min(3, duration−fitness_window) с. '
+              'Этот допуск не меняет диапазон начальных углов или 3°-масштаб позднего Gaussian reward.']
+    objective=fitness_parameters(config)
+    lines += ['', f"Fitness {FITNESS_VERSION}: lam={objective['lam']}, w_coact={objective['w_coact']}, w_rate={objective['w_rate']}, f_cap={objective['f_cap']} Гц, f_scale={objective['f_scale']} Гц. "
+              'P2 квадратичный, насыщение при f_cap + f_scale. '
+              'Штрафы измеряются в том же конечном окне, что точность. Порог средней частоты мягкий: превышение допустимо, но штрафуется. '
+              'При lam=0 используется точный прежний reduction; при lam>0 действует нижняя граница −0,999, кроме sentinel < −1. '
+              'Формулы и формат 13 метрик: `topubsrc/FITNESS.md`.']
+    lines+=['',f"Остальные настройки GA: σ={settings['sigma_start']} → {settings['sigma_end']} по косинусному расписанию на бюджет каждого запуска; {probability_note}. Элитизм ceil(5% M), турниры по 3 особи, прежнее скрещивание и 5% вероятность равномерного иммигранта для каждого неэлитного потомка.",
+            'Для поколения g: c(g) = (1 + cos(π(g−1)/(G−1)))/2; p(g) = p_end + (p_start−p_end)c(g). Поколение 1 оценивает начальную популяцию, первое размножение использует p(2). Последняя мутация использует p(G)=p_end.',
+            f"Симуляция {sim['duration_s']} с, окно точности {sim.get('fitness_window_s',2.)} с. Банки train/validation/test: {sim['training_count']}/{sim['validation_count']}/{sim['test_count']}, фиксированные seed: {sim['bank_seeds']}. " + ('Ограничение ISI ≥10 мс сохранено.' if sim.get('max_firing_rate_hz')==100 else 'Жёсткий лимит ISI отключён; мягкий штраф задаётся параметрами fitness выше.'),
+            f"Начальные условия: {sim['initial_conditions']}. Протокол банков: {sim.get('bank_protocol','Latin hypercube без толчков')}. Механика исправленная, коэффициент мышечного момента 1.",
+            '', '## Выбор и сохранение результатов', '',
+            (f"Валидация популяций на поколениях {historical['validation_generations']} в пределах бюджета и на последнем поколении. Поколение 0 — диагностический baseline, не участвует в отборе. Сохраняются все улучшения в training/best_genomes/. Отбор лучшего по линии и затем по сетке равносилен максимуму по всем историческим контрольным популяциям." if historical else
+             f"Начальный кандидат проверяется на validation до поиска; затем проверяются поколение 1, каждое {settings['validation_every']}-е и последнее. Сохраняются все строгие улучшения в `training/best_genomes/`, указатель — `training/selection.json`. Равенство оставляет предыдущую особь."),
+            'Между запусками выбирается максимум validation fitness; при равенстве сохраняется первый в порядке G → M → seed → p. Test и его диагностика активности не участвуют в выборе. Штрафы из конфигурации применяются на training и validation. Каждый зафиксированный победитель проходит полный test-банк и независимый повтор `activity`.',
+            'Число успешных испытаний и допустимость по частоте приводятся отдельно от fitness. Лучший найденный геном может не пройти эти критерии.',
+            '', 'Во время расчёта: `study.json`, `leaderboard.json/csv/md`, `comparison.json/csv` и [RESULTS.md](RESULTS.md). В каждом запуске — конфигурация, настройки, provenance, снимок исходников, начальная/конечная популяции, история, геномы и метрики.',
+            'После завершения: локальные `best_genome.json`, `selection.json`, `published_results.json`, `test_reference.npz` и `verification.json`. Результаты и выбранные геномы прежних серий не перезаписываются. Вычислительные Python-файлы проверяются по SHA-256 перед каждым запуском; их изменение останавливает запуск оставшихся задач.',
+            '', '```bash',f"python run.py status --output {state['output_argument']}",
+            f"python verify.py --catalogue {state['output_argument']}/published_results.json --workers 8",
+            '# Повтор activity одного запуска; подставьте путь выбранного запуска из selection.json:',
+            f"python run.py activity --run {state['output_argument']}/{state['runs'][0]['run']}",'```',
+            '', '## Текущий результат', '', '<!-- GRID_RESULTS_START -->','Ожидается первый результат валидации.','<!-- GRID_RESULTS_END -->','']
+    (root/'README.md').write_text('\n'.join(lines))
+
+
+def export_configured_grid(root, task):
+    """Freeze the validation winner locally, including an infeasible outcome."""
+    import numpy as np
+    import numba
+    import shutil
+    import os
+    from verify import verify
+    selected=json.loads((root/f'expanded_{task}_selection.json').read_text())
+    assert selected['status']=='completed'
+    source=root/f'expanded_{task}'/selected['selected']['run']
+    result=json.loads((source/'result.json').read_text())
+    target=root/'best_genome.json';reference=root/'test_reference.npz'
+    shutil.copy2(source/'best_genome.json',target)
+    stage=source/('polynomial' if (source/'polynomial').exists() else 'training')
+    with np.load(source/'test_metrics.npz') as metrics, np.load(stage/'cases.npz') as cases:
+        np.savez_compressed(reference,metrics=metrics['metrics'],scores=metrics['scores'],cases=cases['test'])
+    write_json(root/'selection.json',dict(**selected,source_run=str(source.relative_to(root)),
+               genome_sha256=file_hash(target),result=result,training=json.loads((source/'training.json').read_text())))
+    write_json(root/'published_results.json',[dict(experiment=task,domain='configured',genome=os.path.relpath(target,HERE),
+               published_file_sha256=file_hash(target),reference_metrics=os.path.relpath(reference,HERE),
+               reference_metrics_sha256=file_hash(reference),test_success=result['test_success'],
+               **({'rate_limit_feasible':result['rate_limit_feasible']} if 'rate_limit_feasible' in result else {}),
+               **{key:json.loads((source/'provenance.json').read_text())[key]
+                  for key in ('initialization','archive_genomes_used')})])
+    write_json(root/'verification.json',verify(min(8,numba.config.NUMBA_NUM_THREADS),root/'published_results.json'))
 
 
 def export_bc_study(root, experiments=('B','C'), include_baselines=True, suffix='rate100'):
@@ -395,7 +545,7 @@ def export_bc_study(root, experiments=('B','C'), include_baselines=True, suffix=
     return published
 
 
-def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=False):
+def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=False, config_path=None):
     """Run a predeclared fresh plan, with bounded parallelism and live incumbents."""
     import numpy as np
     import numba
@@ -405,10 +555,44 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
     # Validate the entire plan before creating output files.
     if grid is not None: bc_rate100=True
     specs=grid_specs(**grid) if grid is not None else study_specs(bc_rate100)
+    configured=None
+    if config_path is not None:
+        if grid is None or len(grid['experiments'])!=1:
+            raise ValueError('--config requires a grid with exactly one experiment')
+        configured=json.loads(Path(config_path).read_text())
+        if configured.get('experiment')!=EXPERIMENTS[grid['experiments'][0]]:
+            raise ValueError('--config experiment must match --experiments')
+        specs=[(label[0]+':configured',relative,overrides) for label,relative,overrides in specs]
+    historical_a = grid is not None and 'A' in grid['experiments']
+    if historical_a:
+        if (configured is None or list(grid['experiments']) != ['A'] or
+                configured.get('historical_protocol',{}).get('selection') != 'checkpoint_populations'):
+            raise ValueError('Use A_balance/src/sweep.py --stage 1|2|3; legacy A grids require an explicit raw --config')
+        bc_rate100=False
+    def effective_inputs(label):
+        if historical_a:
+            from A_balance.src import experiment as module
+            return deepcopy(configured), module.load_stage(1)['training'], module
+        if configured is not None and label[0] == 'B':
+            from B_balance.src import experiment as module
+            return deepcopy(configured), module.load_stage(1)['training'], module
+        config,settings,module=inputs(label if configured is None else label[0]+':fast')
+        return (config if configured is None else deepcopy(configured)),settings,module
+    cross_output_limited=True
     for label,relative,overrides in specs:
-        config,settings,_=inputs(label)
+        config,settings,module=effective_inputs(label)
         from evolution import validate_search, make_genome
+        from model import fitness_parameters, fitness_metadata, validate_settle_angle, DEFAULT_SETTLE_ANGLE_DEG
         settings.update(overrides,workers=workers);validate_search(settings);make_genome(config)
+        fitness_parameters(config)
+        validate_settle_angle(config['simulation'].get('settle_angle_deg',DEFAULT_SETTLE_ANGLE_DEG))
+        module.make_banks(config)
+        # Describe the actual domains, including historical A configurations
+        # which may either retain broad P bounds or restore P_cross < 0.1.
+        cross_output_limited = cross_output_limited and all(
+            0 <= (p['minimum'] if p['mutable'] else p['value']) and
+            (p['maximum'] if p['mutable'] else p['value']) < .1
+            for p in (config['parameters'][49],config['parameters'][50]))
         rate=config['simulation'].get('max_firing_rate_hz')
         if bc_rate100:
             if rate!=100.: raise ValueError('study-bc requires max_firing_rate_hz=100 in both B/C configurations')
@@ -423,18 +607,21 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
         report=dict(searches=len(specs),profiles=list(dict.fromkeys(label for label,_,_ in specs)),
                     grid=grid,workers_per_process=workers,processes=jobs,
                     initialization='configuration',archive_genomes_used=False,
+                    configuration_source=None if config_path is None else str(config_path),
+                    cross_output_upper_exclusive=.1 if cross_output_limited else None,
                     training_performed=False,output=str(root))
         print(json.dumps(report,indent=2));return report
     root.mkdir(parents=True,exist_ok=False)
     (root/'logs').mkdir(); (root/'plan_inputs').mkdir()
     plan=[]
     def add(label, relative, overrides):
-        config,settings,_=inputs(label)
+        config,settings,_=effective_inputs(label)
         settings.update(overrides,workers=workers)
-        for i in (49,50):
-            p=config['parameters'][i]
-            assert p['minimum']==0 and p['maximum']==float(np.nextafter(.1,0.))
-            assert p['value']==0 and p['mutable']
+        if not historical_a:
+            for i in (49,50):
+                p=config['parameters'][i]
+                assert p['minimum']==0 and p['maximum']==float(np.nextafter(.1,0.))
+                assert p['value']==0 and p['mutable']
         key=relative.replace('/','_')
         cfg=root/'plan_inputs'/f'{key}.config.json'; training=root/'plan_inputs'/f'{key}.training.json'
         write_json(cfg,config);write_json(training,settings)
@@ -443,17 +630,48 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
     for label,relative,overrides in specs: add(label,relative,overrides)
     from datetime import datetime, timezone
     marker=None if grid is not None else ('BC_RATE100_RESULTS' if bc_rate100 else 'STUDY_RESULTS')
-    state=dict(study='bc_grid_rate100_20261117' if grid is not None else ('bc_rate100_20261117' if bc_rate100 else 'cross_output_20261116'),
-               status='running',fitness_changed=bc_rate100,neuron_dynamics_changed=False,
+    state=dict(study='configured_grid' if configured is not None else ('bc_grid_rate100_20261117' if grid is not None else ('bc_rate100_20261117' if bc_rate100 else 'cross_output_20261116')),
+               status='running',fitness_changed=bc_rate100 if configured is None else False,neuron_dynamics_changed=False,
                max_firing_rate_hz=100. if bc_rate100 else None,
                started_utc=datetime.now(timezone.utc).isoformat(),
-               cross_output_upper_exclusive=.1,archive_genomes_used=False,
+               cross_output_upper_exclusive=.1 if cross_output_limited else None,archive_genomes_used=False,initialization='configuration',
                coactivity_used_for_selection=False,test_activity_used_for_selection=False,
                firing_rate_used_for_selection=bc_rate100,workers_per_process=workers,processes=jobs,
                expected=len(plan),completed=0,grid=grid,runs=plan)
+    objectives={item['profile']:fitness_metadata(item['configuration']) for item in plan}
+    state.update(fitness_protocols=objectives,
+                 fitness_changed=bc_rate100 or any(p['lam'] > 0 for p in objectives.values()),
+                 coactivity_used_for_selection=any(p['lam'] * p['w_coact'] > 0 for p in objectives.values()),
+                 firing_rate_used_for_selection=bc_rate100 or any(p['lam'] * p['w_rate'] > 0 for p in objectives.values()))
+    if configured is not None:
+        from genome import MIRROR_INDICES
+        controller=make_genome(configured).controller
+        write_json(root/'genome_cfg.json',configured)
+        state.update(configuration_source=str(config_path),configuration_sha256=file_hash(root/'genome_cfg.json'),
+                     initial_genome_mirror_symmetric=bool(np.array_equal(controller.initial_physical,controller.initial_physical[MIRROR_INDICES])),
+                     mirror_symmetry_enforced=controller.mirror_symmetry,
+                     code_sha256={str(p.relative_to(HERE)):file_hash(p) for p in sorted([*HERE.glob('*.py'),*HERE.glob('*/experiment.py')])},
+                     output_argument=str(output))
+        command=['python','run.py','grid','--experiments',*grid['experiments'],'--config',str(config_path)]
+        for key,option in [('populations','--population-range'),('generations','--generation-range')]:
+            axis=grid[key];step=axis[1]-axis[0] if len(axis)>1 else 1
+            if key=='populations' and any(b-a!=step for a,b in zip(axis,axis[1:])):
+                command += ['--populations',*map(str,axis)]
+            else:command += [option,str(axis[0]),str(axis[-1]),str(step)]
+        probabilities=grid.get('mutation_probabilities') or [grid['mutation_probability']]
+        state['command']=command+['--seeds',*map(str,grid['seeds']),'--mutation-probabilities',*map(str,probabilities),
+                                  '--jobs',str(jobs),'--workers',str(workers),'--output',str(output)]
+        for key in ('initial_sigma','mutation_probability_end'):
+            if grid.get(key) is not None:state['command'] += ['--'+key.replace('_','-'),str(grid[key])]
+        write_configured_grid_readme(root,state,configured)
     write_json(root/'study.json',state);refresh_study(root,plan,marker)
-    if grid is not None:live_leaderboard(root,plan,persist=True)
+    def update_live():
+        if grid is not None:live_leaderboard(root,plan,persist=True,update_project_readmes=configured is None)
+    update_live()
     def execute(item):
+        if configured is not None:
+            for name,digest in state['code_sha256'].items():
+                if file_hash(HERE/name)!=digest:raise ValueError(f'Changed code during grid: {name}')
         run=root/item['run']; log=root/'logs'/(item['run'].replace('/','_')+'.log')
         with log.open('w') as stream:
             print('Started',item['run'],flush=True)
@@ -470,7 +688,7 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
                     item=future.result(); print('Completed',item['run'],flush=True)
                 if done:
                     rows=refresh_study(root,plan,marker);state['completed']=len(rows);write_json(root/'study.json',state)
-                if grid is not None:live_leaderboard(root,plan,persist=True)
+                update_live()
                 futures=pending
         except Exception as exc:
             for future in futures:future.cancel()
@@ -479,14 +697,15 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
     rows=refresh_study(root,plan,marker)
     state.update(status='finalizing',completed=len(rows));write_json(root/'study.json',state)
     try:
-        if grid is not None: export_bc_study(root,experiments=grid['experiments'],include_baselines=False,suffix='grid_rate100')
+        if configured is not None:export_configured_grid(root,grid['experiments'][0])
+        elif grid is not None: export_bc_study(root,experiments=grid['experiments'],include_baselines=False,suffix='grid_rate100')
         elif bc_rate100: export_bc_study(root)
         else: export_study(root,rows)
     except Exception as exc:
         state.update(status='failed',error=str(exc));write_json(root/'study.json',state)
         raise
     state.update(status='completed',finished_utc=datetime.now(timezone.utc).isoformat());write_json(root/'study.json',state)
-    if grid is not None:live_leaderboard(root,plan,persist=True)
+    update_live()
     write_json(root/'manifest.json',dict(sha256={str(p.relative_to(root)):file_hash(p) for p in sorted(root.rglob('*'))
                                                  if p.is_file() and p.name!='manifest.json'}))
     print('Study completed; export and verification reports saved.',flush=True)
@@ -495,17 +714,42 @@ def study(output, workers=10, jobs=2, bc_rate100=False, grid=None, plan_only=Fal
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'curriculum':
+        from curriculum import main as curriculum_main
+        return curriculum_main(argv[1:])
     # Route old experiment commands through the same parser and implementation.
     if argv and argv[0] in ('train','sweep','check','simulate'):
         if len(argv) < 2 or argv[1] not in EXPERIMENTS:
-            raise SystemExit('Specify A, B or C after the command, e.g. python run.py train A --profile fast')
+            raise SystemExit('Specify A, B or C after the command, e.g. python run.py check B --stage 1')
         command, task = argv[:2]
+        if task in EXPERIMENTS:
+            module = importlib.import_module(f'{EXPERIMENTS[task]}.src.experiment')
+            if command == 'train' and '--stage' not in argv and '--config' in argv and '--training' in argv:
+                if task=='C':
+                    raise SystemExit('C uses a complete stage JSON: train C --stage N --config PATH --parent GENOME --output DIR')
+                # An explicit saved raw input remains replayable. No removed
+                # profile/default file is consulted by this compatibility path.
+                saved_parser = argparse.ArgumentParser(description=f'Run an explicitly saved {task} input')
+                for name in ('config', 'training', 'output'):
+                    saved_parser.add_argument('--'+name, type=Path, required=True)
+                saved_args = saved_parser.parse_args(argv[2:])
+                config = json.loads(saved_args.config.read_text())
+                if config['experiment'] != EXPERIMENTS[task]:
+                    saved_parser.error(f'Expected a {EXPERIMENTS[task]} configuration')
+                settings = json.loads(saved_args.training.read_text())
+                return run_training(config, settings, saved_args.output, module.make_banks)
+            if command == 'sweep':
+                return importlib.import_module(f'{EXPERIMENTS[task]}.src.sweep').main(argv[2:])
+            if command == 'simulate':
+                return importlib.import_module(f'{EXPERIMENTS[task]}.src.figures').main(argv[2:])
+            return module.main([command, *argv[2:]])
         module = importlib.import_module(f'{EXPERIMENTS[task]}.experiment')
         return cli(EXPERIMENTS[task], HERE/EXPERIMENTS[task], module.make_banks,
                    getattr(module, 'train_experiment', None), [command, *argv[2:]])
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    p = sub.add_parser('suite', help='Independent fresh training of all seven article domains')
+    sub.add_parser('curriculum', help='A: small-angle sweep, medium validation gate, then fine-tuning')
+    p = sub.add_parser('suite', help='Retired profiles; use the stage-based experiment scripts')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--profiles', nargs='+', choices=PROFILES, default=list(PROFILES))
     for option in ('population','generations','seed','workers'):
@@ -517,15 +761,22 @@ def main(argv=None):
     p = sub.add_parser('activity', help='Measure both neurons on all tests of a frozen run; no selection')
     p.add_argument('--run', type=Path, required=True)
     p = sub.add_parser('study', help='Fresh P_cross < 0.1 sweep and seven baseline profiles; 43 searches')
-    p.add_argument('--output', type=Path, default=Path('fresh_results'))
+    p.add_argument('--output', type=Path, default=Path('results/legacy/study'))
     p.add_argument('--workers', type=int, default=10)
     p.add_argument('--jobs', type=int, default=2)
-    p = sub.add_parser('grid', help='Fresh B/C fast sweep over population, generation budget and seeds; live genome checkpoints')
-    p.add_argument('--experiments',nargs='+',choices=('B','C'),default=['B','C'])
-    p.add_argument('--population-range',type=int,nargs=3,metavar=('START','STOP','STEP'),default=[10,50,5])
+    p = sub.add_parser('grid', help='Fresh grid with live checkpoints; historical A needs its explicit configuration')
+    p.add_argument('--experiments',nargs='+',choices=('A','B','C'),default=['B','C'])
+    population_options=p.add_mutually_exclusive_group()
+    population_options.add_argument('--population-range',type=int,nargs=3,metavar=('START','STOP','STEP'),default=[10,50,5])
+    population_options.add_argument('--populations',type=int,nargs='+',help='Explicit population sizes, including nonuniform historical grids')
     p.add_argument('--generation-range',type=int,nargs=3,metavar=('START','STOP','STEP'),default=[100,500,50])
     p.add_argument('--seeds',type=int,nargs='+',default=[42,43])
-    p.add_argument('--mutation-probability',type=float,default=.3)
+    probability_options=p.add_mutually_exclusive_group()
+    probability_options.add_argument('--mutation-probability',type=float,default=.3)
+    probability_options.add_argument('--mutation-probabilities',type=float,nargs='+')
+    p.add_argument('--mutation-probability-end',type=float,help='Final probability under cosine cooling; default: constant p')
+    p.add_argument('--initial-sigma',type=float,help='Initial normalized Gaussian dispersion before reflection; default 0.1')
+    p.add_argument('--config',type=Path,help='Fresh custom configuration for one experiment; save reports and winner only in this output directory')
     p.add_argument('--output',type=Path,default=Path('results/bc_grid_20261117'))
     p.add_argument('--workers',type=int,default=10)
     p.add_argument('--jobs',type=int,default=2)
@@ -539,12 +790,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command=='grid':
-            grid=dict(experiments=args.experiments,populations=inclusive_range(args.population_range),
+            grid=dict(experiments=args.experiments,populations=args.populations or inclusive_range(args.population_range),
                       generations=inclusive_range(args.generation_range),seeds=args.seeds,
-                      mutation_probability=args.mutation_probability)
-            return study(args.output,args.workers,args.jobs,grid=grid,plan_only=args.plan_only)
+                      mutation_probability=args.mutation_probability,mutation_probabilities=args.mutation_probabilities,
+                      initial_sigma=args.initial_sigma,mutation_probability_end=args.mutation_probability_end)
+            return study(args.output,args.workers,args.jobs,grid=grid,plan_only=args.plan_only,config_path=args.config)
         if args.command=='status':
             state=json.loads((args.output/'study.json').read_text())
+            if state.get('study') == 'A_curriculum':
+                from curriculum import status
+                return status(args.output)
             report=live_leaderboard(args.output,state['runs'])
             print(f"Study {state['status']}; active {report['active']}, queued {report['queued']}")
             print(report['markdown']);return report

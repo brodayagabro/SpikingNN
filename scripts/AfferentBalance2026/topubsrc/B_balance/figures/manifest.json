@@ -1,0 +1,116 @@
+[
+  {
+    "stage": 1,
+    "genome_sha256": "c074480d7696843b0324bd5fc4a6066c137b3c5580a31b06cd5be0c891b5a4ab",
+    "test_indices": [
+      74,
+      8,
+      90,
+      10,
+      56,
+      64,
+      48,
+      53,
+      92,
+      29
+    ],
+    "detailed_case_index": 29,
+    "detailed_case": [
+      0.0,
+      0.34342697007934164,
+      0.68517220389426,
+      -1.0,
+      0.0
+    ],
+    "detailed_late_rate_hz": [
+      12.0,
+      12.0
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 0.8578670549174867,
+        "force_min_N": 0.5692716867848908,
+        "force_max_N": 1.1108952831821497,
+        "force_span_N": 0.5416235963972589,
+        "significant_peaks": 12,
+        "peak_frequency_hz": 6.041964187630452,
+        "dominant_hz": 6.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 0.8359643254204003,
+        "force_min_N": 0.6299457676781879,
+        "force_max_N": 1.0493805261083835,
+        "force_span_N": 0.4194347584301956,
+        "significant_peaks": 24,
+        "peak_frequency_hz": 12.300123001230013,
+        "dominant_hz": 6.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": false,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 96,
+    "selection": "ten angular ranks; detailed case has largest selected initial angle"
+  },
+  {
+    "stage": 2,
+    "genome_sha256": "5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952",
+    "test_indices": [
+      1,
+      59,
+      14,
+      42,
+      11,
+      70,
+      30,
+      19,
+      45,
+      51
+    ],
+    "detailed_case_index": 51,
+    "detailed_case": [
+      0.0,
+      0.8678874187493099,
+      0.26039500284542894,
+      -1.0,
+      0.0
+    ],
+    "detailed_late_rate_hz": [
+      21.0,
+      21.5
+    ],
+    "force_frequency": [
+      {
+        "mean_force_N": 5.327795978648481,
+        "force_min_N": 3.955278106923301,
+        "force_max_N": 6.434717255298518,
+        "force_span_N": 2.479439148375217,
+        "significant_peaks": 14,
+        "peak_frequency_hz": 7.079838797516611,
+        "dominant_hz": 7.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      },
+      {
+        "mean_force_N": 5.290434113298316,
+        "force_min_N": 4.094910334182359,
+        "force_max_N": 6.306506684566959,
+        "force_span_N": 2.2115963503846006,
+        "significant_peaks": 14,
+        "peak_frequency_hz": 7.080224388649856,
+        "dominant_hz": 7.0,
+        "spectral_resolution_hz": 0.5,
+        "peak_spectral_agreement": true,
+        "oscillation_status": "measured"
+      }
+    ],
+    "selected_cases_success": 10,
+    "full_test_success": 96,
+    "selection": "ten angular ranks; detailed case has largest selected initial angle"
+  }
+]

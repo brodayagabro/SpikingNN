@@ -188,3 +188,6 @@ cython_debug/
 !/scripts/AfferentBalance2026/experiments/A_balance/explore_genome.ipynb
 !/scripts/AfferentBalance2026/experiments/B_balance/explore_genome.ipynb
 !/scripts/AfferentBalance2026/experiments/C_setpoint_balance/explore_genome.ipynb
+
+# Generated outputs from CLI simulations and tests.
+/results/

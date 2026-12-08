@@ -227,6 +227,11 @@ signals = {
 
 For simulations with multiple input channels:
 
+The `neurons` signal field and CLI `--neurons` option select **input channels**
+(`0` through `input_size - 1`). `Q_app` maps those channels to actual neurons.
+For example, channels `[0, 1]` can drive neurons `[0, 6]`; the signal must still
+specify `[0, 1]`, as in `tests/test_config.json`.
+
 ```python
 # Create simulation with 2 input channels
 config = {

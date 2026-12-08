@@ -1,31 +1,24 @@
-# Committed genome snapshot
+# Portable genomes
 
-This is a **provisional** snapshot of the constrained study, taken after 33 of 43 searches completed. The sweep is still running; these are not its final winners.
+Each current genome embeds its configuration, physical parameters, normalized
+coordinates and selection metadata. Simulation does not require training archives.
 
-Fast profiles are selected by maximum validation fitness among completed expanded runs; ties retain the declared run order. Slow and mirror profiles are the independent baseline searches. Test scores and neuron activity do not select winners. Every genome satisfies `0 <= P.0.1, P.1.0 < 0.1`.
+| Experiment | Files in genomes/ | Documentation |
+|---|---|---|
+| A | 00_initial, 01_small_angles, 02_angles20, 03_angles50 | [A README](A_balance/README.md) |
+| B | 00_A_parent, 01_initial_B, 02_angles20, 03_angles50 | [B README](B_balance/README.md) |
+| C | 00_B_parent, 01_initial_C, 02_angles10, 03_angles20, 04_angles30, 05_angles40, 06_angles50, 07_muscle_times | [C README](C_setpoint/README.md) |
+| C budget comparison | budget1000/C3_angles30, budget1000/C4_angles40, budget1000/C5_angles50 | [1000-generation comparison](C_setpoint/README.md#controlled-comparison-1000-versus-500-generations) |
 
-`genome_snapshot.json` records the source runs, file hashes, settings and commands. Each genome JSON contains the complete controller configuration. The notebooks load `genomes/fast.json` directly; no result archives or reference arrays are needed to simulate it.
+All names above have the .json extension. A starts from configured values.
+B and C include local source parents. Within a new chain, each newly trained
+result becomes the next parent. The C muscle-time study changes only four
+times, fixing other values at the final C controller.
 
-Run the following commands from `topubsrc` in the pinned environment. They start from generic configuration values, without reading the saved genomes. Output directories must not already exist. Exact numerical agreement is conditional on the recorded numerical environment and hardware; a fixed seed alone does not guarantee it on every platform.
+The `budget1000` genomes are independent repeats of C3/C4/C5 from their
+original parents with the original populations and seed 42. They do not form
+a new sequential chain and do not replace the original published genomes.
 
-| Experiment | Profile | Saved genome | Source run |
-|---|---|---|---|
-| A | fast | [A_balance/genomes/fast.json](A_balance/genomes/fast.json) | `expanded_A/G200/N50_p0.3_seed42` |
-| A | slow | [A_balance/genomes/slow.json](A_balance/genomes/slow.json) | `A_slow` |
-| B | fast | [B_balance/genomes/fast.json](B_balance/genomes/fast.json) | `expanded_B/G500/N50_p0.1_seed42` |
-| B | slow | [B_balance/genomes/slow.json](B_balance/genomes/slow.json) | `B_slow` |
-| C | fast | [C_setpoint_balance/genomes/fast.json](C_setpoint_balance/genomes/fast.json) | `expanded_C/G200/N50_p0.3_seed43` |
-| C | slow | [C_setpoint_balance/genomes/slow.json](C_setpoint_balance/genomes/slow.json) | `C_slow` |
-| C | mirror | [C_setpoint_balance/genomes/mirror.json](C_setpoint_balance/genomes/mirror.json) | `C_mirror` |
-
-```bash
-python run.py train A --profile fast --population 50 --generations 200 --seed 42 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --output results/snapshot_A_fast
-python run.py train A --profile slow --population 50 --generations 200 --seed 42 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --output results/snapshot_A_slow
-python run.py train B --profile fast --population 50 --generations 500 --seed 42 --mutation-probability 0.1 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --output results/snapshot_B_fast
-python run.py train B --profile slow --population 50 --generations 200 --seed 42 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --output results/snapshot_B_slow
-python run.py train C --profile fast --population 50 --generations 200 --seed 43 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --method staged --output results/snapshot_C_fast
-python run.py train C --profile slow --population 50 --generations 200 --seed 43 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --method joint --output results/snapshot_C_slow
-python run.py train C --profile mirror --population 50 --generations 200 --seed 43 --mutation-probability 0.3 --sigma-start 0.2 --sigma-end 0.015 --validation-every 20 --workers 10 --method joint --output results/snapshot_C_mirror
-```
-
-The repository intentionally excludes populations, traces, reference arrays, logs, figures and numerical result tables. Run `python run.py study --output fresh_results --jobs 2 --workers 10` to generate the complete study locally. The live result table in `README.md`, `published_results.json`, references and final exports are created by that command. `python verify.py --workers 8 --output verification.json` requires those generated references; it is not available from the genome-only snapshot.
+The old genome_snapshot.json now resides in results/legacy/metadata/. It
+indexes retired profiles, not the current experiments. Numerical histories
+and populations remain outside Git; the listed genomes remain tracked.

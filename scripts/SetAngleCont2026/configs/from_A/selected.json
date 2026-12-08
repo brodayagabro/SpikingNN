@@ -1,0 +1,2241 @@
+{
+  "branch": "A",
+  "source_study": "/home/nickolai/neuromorph/CPG/equipment/SpikingNN/scripts/SetAngleCont2026/results/transfer_ABC_20261128/from_A",
+  "stages": [
+    {
+      "stage": 1,
+      "amplitude_deg": 10,
+      "selected": {
+        "run": "G300/N10",
+        "population": 10,
+        "generations": 300,
+        "validation_fitness": 0.3388938318323211,
+        "test_fitness": 0.3326993849417127,
+        "test_success": 0
+      },
+      "repeat": {
+        "status": "passed",
+        "genome_sha256": "c958a8b21d65a80024b032d5c4da087d3ae8e4fdd437f0961608fcaf0ef7569c",
+        "exact_arrays": 1563,
+        "history_equal_except_elapsed": true
+      },
+      "banks": {
+        "training": {
+          "method": "training",
+          "fitness": 0.3348852587677184,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 6.303133387642134,
+          "worst_rmse_deg": 9.64922643412119,
+          "mean_in_band_fraction": 0.22240607142857144,
+          "mean_velocity_rmse_rad_s": 1.5402513281617323,
+          "mean_rate_hz": [
+            17.242857142857144,
+            18.817857142857143
+          ],
+          "max_rate_hz": [
+            27.0,
+            29.5
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.786644513252991,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 2.2610199283888144,
+              "mean_in_band_fraction": 0.75752,
+              "mean_rate_hz": [
+                14.825,
+                13.899999999999999
+              ],
+              "max_rate_hz": [
+                14.95,
+                14.2
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.7018967901799958,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 2.8947564531042147,
+              "mean_in_band_fraction": 0.590685,
+              "mean_rate_hz": [
+                15.5,
+                14.45
+              ],
+              "max_rate_hz": [
+                15.7,
+                14.5
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.45919017971924936,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 4.802033530045417,
+              "mean_in_band_fraction": 0.20447500000000002,
+              "mean_rate_hz": [
+                12.625,
+                15.25
+              ],
+              "max_rate_hz": [
+                12.75,
+                17.25
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.28686360980769116,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 6.960729381503446,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                15.125,
+                18.125
+              ],
+              "max_rate_hz": [
+                15.25,
+                19.25
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.23966017029572373,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 9.032111848960394,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                17.75,
+                21.0
+              ],
+              "max_rate_hz": [
+                18.0,
+                21.25
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.2527669165669774,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 8.57395222914268,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                18.75,
+                19.75
+              ],
+              "max_rate_hz": [
+                20.25,
+                20.75
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.26258139972143957,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 9.597330342349974,
+              "mean_in_band_fraction": 0.0041624999999999995,
+              "mean_rate_hz": [
+                26.125,
+                29.25
+              ],
+              "max_rate_hz": [
+                27.0,
+                29.5
+              ]
+            }
+          ]
+        },
+        "validation": {
+          "method": "validation",
+          "fitness": 0.3388938318323211,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 6.217102116267291,
+          "worst_rmse_deg": 10.790943119920904,
+          "mean_in_band_fraction": 0.23444678571428573,
+          "mean_velocity_rmse_rad_s": 1.5138820113829123,
+          "mean_rate_hz": [
+            17.085714285714285,
+            18.771428571428572
+          ],
+          "max_rate_hz": [
+            26.0,
+            29.25
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.7826043861262484,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 2.273786393256101,
+              "mean_in_band_fraction": 0.7548825,
+              "mean_rate_hz": [
+                14.7,
+                13.75
+              ],
+              "max_rate_hz": [
+                14.75,
+                13.8
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.7169206280528282,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 2.637690363360986,
+              "mean_in_band_fraction": 0.6029199999999999,
+              "mean_rate_hz": [
+                15.649999999999999,
+                15.9
+              ],
+              "max_rate_hz": [
+                15.7,
+                16.1
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.5078928054233663,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 4.072986187947905,
+              "mean_in_band_fraction": 0.2717625,
+              "mean_rate_hz": [
+                13.125,
+                15.5
+              ],
+              "max_rate_hz": [
+                13.25,
+                16.5
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.26997744909239224,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 7.509535068868313,
+              "mean_in_band_fraction": 0.0062375,
+              "mean_rate_hz": [
+                13.5,
+                16.625
+              ],
+              "max_rate_hz": [
+                15.0,
+                18.5
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.2407030166779464,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 8.871639286693945,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                18.0,
+                20.75
+              ],
+              "max_rate_hz": [
+                19.75,
+                22.75
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.2538421986066314,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 8.228693830354345,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                18.75,
+                20.0
+              ],
+              "max_rate_hz": [
+                18.75,
+                21.0
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.2527468117995745,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 9.925383683389436,
+              "mean_in_band_fraction": 0.005325,
+              "mean_rate_hz": [
+                25.875,
+                28.875
+              ],
+              "max_rate_hz": [
+                26.0,
+                29.25
+              ]
+            }
+          ]
+        },
+        "test": {
+          "method": "test",
+          "fitness": 0.3326993849417127,
+          "count": 28,
+          "survived": 28,
+          "successes": 0,
+          "mean_rmse_deg": 6.457669710816775,
+          "worst_rmse_deg": 10.790152245452983,
+          "mean_in_band_fraction": 0.22234178571428573,
+          "mean_velocity_rmse_rad_s": 1.530808207653203,
+          "mean_rate_hz": [
+            17.375,
+            19.460714285714285
+          ],
+          "max_rate_hz": [
+            27.75,
+            30.0
+          ],
+          "both_active": 28,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 4,
+              "fitness": 0.789639854123483,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 2.249389916182135,
+              "mean_in_band_fraction": 0.7629874999999999,
+              "mean_rate_hz": [
+                14.787499999999998,
+                14.05
+              ],
+              "max_rate_hz": [
+                15.05,
+                14.35
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 4,
+              "fitness": 0.6664547369191887,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 2.9898776907678344,
+              "mean_in_band_fraction": 0.5655425,
+              "mean_rate_hz": [
+                14.399999999999999,
+                15.175
+              ],
+              "max_rate_hz": [
+                15.5,
+                16.2
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 4,
+              "fitness": 0.44662656506659953,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 5.20775203336585,
+              "mean_in_band_fraction": 0.2060125,
+              "mean_rate_hz": [
+                12.9375,
+                15.0625
+              ],
+              "max_rate_hz": [
+                14.0,
+                16.75
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 4,
+              "fitness": 0.2852787769880655,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 6.618100361697291,
+              "mean_in_band_fraction": 0.01479375,
+              "mean_rate_hz": [
+                14.6875,
+                18.875
+              ],
+              "max_rate_hz": [
+                15.25,
+                19.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 4,
+              "fitness": 0.2345070020329478,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 9.595608037644862,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                19.375,
+                22.5
+              ],
+              "max_rate_hz": [
+                21.0,
+                23.25
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 4,
+              "fitness": 0.2573667041286484,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 8.43911573452038,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                19.5625,
+                21.75
+              ],
+              "max_rate_hz": [
+                21.25,
+                23.75
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 4,
+              "fitness": 0.2566839709365628,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 10.103844201539077,
+              "mean_in_band_fraction": 0.00705625,
+              "mean_rate_hz": [
+                25.875,
+                28.8125
+              ],
+              "max_rate_hz": [
+                27.75,
+                30.0
+              ]
+            }
+          ]
+        }
+      },
+      "genome_sha256": "c958a8b21d65a80024b032d5c4da087d3ae8e4fdd437f0961608fcaf0ef7569c",
+      "genome": "stage1/best_genome.json",
+      "test_used_for_selection": false,
+      "published": "genomes/from_A/01_amplitude10.json"
+    },
+    {
+      "stage": 2,
+      "amplitude_deg": 20,
+      "selected": {
+        "run": "G500/N50",
+        "population": 50,
+        "generations": 500,
+        "validation_fitness": 0.23451810971716675,
+        "test_fitness": 0.11012471619860648,
+        "test_success": 0
+      },
+      "repeat": {
+        "status": "passed",
+        "genome_sha256": "f0839d0119084d5b8bf37753d42cdfa8d64c115481b4d1fd2e0184582a7d7c0f",
+        "exact_arrays": 2593,
+        "history_equal_except_elapsed": true
+      },
+      "banks": {
+        "training": {
+          "method": "training",
+          "fitness": 0.13055630885353564,
+          "count": 14,
+          "survived": 13,
+          "successes": 0,
+          "mean_rmse_deg": 26.687722435921124,
+          "worst_rmse_deg": 90.0,
+          "mean_in_band_fraction": 0.05007250000000001,
+          "mean_velocity_rmse_rad_s": 3.3553598834155487,
+          "mean_rate_hz": [
+            31.082142857142856,
+            24.282142857142855
+          ],
+          "max_rate_hz": [
+            36.0,
+            27.25
+          ],
+          "both_active": 13,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.011159419111985674,
+              "successes": 0,
+              "survived": 1,
+              "mean_rmse_deg": 55.48337158191258,
+              "mean_in_band_fraction": 0.1013875,
+              "mean_rate_hz": [
+                15.975,
+                13.075
+              ],
+              "max_rate_hz": [
+                31.95,
+                26.15
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.29862020745229456,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 20.927629718542242,
+              "mean_in_band_fraction": 0.15047,
+              "mean_rate_hz": [
+                32.099999999999994,
+                26.15
+              ],
+              "max_rate_hz": [
+                32.3,
+                26.2
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.25656467201357136,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 21.086859641580425,
+              "mean_in_band_fraction": 0.073375,
+              "mean_rate_hz": [
+                32.25,
+                26.375
+              ],
+              "max_rate_hz": [
+                32.5,
+                26.5
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.20728194793306506,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 21.89268716845836,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                33.0,
+                24.75
+              ],
+              "max_rate_hz": [
+                34.0,
+                25.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.21578559783650078,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 22.242934183173816,
+              "mean_in_band_fraction": 0.0118625,
+              "mean_rate_hz": [
+                34.375,
+                25.875
+              ],
+              "max_rate_hz": [
+                34.5,
+                26.0
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.21875948234820944,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 22.121384914159524,
+              "mean_in_band_fraction": 0.006125,
+              "mean_rate_hz": [
+                34.375,
+                27.25
+              ],
+              "max_rate_hz": [
+                34.5,
+                27.25
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.21855508494536066,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 23.059189843620906,
+              "mean_in_band_fraction": 0.007287500000000001,
+              "mean_rate_hz": [
+                35.5,
+                26.5
+              ],
+              "max_rate_hz": [
+                36.0,
+                26.75
+              ]
+            }
+          ]
+        },
+        "validation": {
+          "method": "validation",
+          "fitness": 0.23451810971716675,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 21.915814504983278,
+          "worst_rmse_deg": 23.44947271779282,
+          "mean_in_band_fraction": 0.07438821428571428,
+          "mean_velocity_rmse_rad_s": 2.661197360146088,
+          "mean_rate_hz": [
+            33.18571428571429,
+            26.107142857142858
+          ],
+          "max_rate_hz": [
+            35.5,
+            27.25
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.3531067056448071,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 21.064906821232707,
+              "mean_in_band_fraction": 0.23663499999999998,
+              "mean_rate_hz": [
+                32.275,
+                26.225
+              ],
+              "max_rate_hz": [
+                32.4,
+                26.3
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.30485926776924843,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 20.937828859015326,
+              "mean_in_band_fraction": 0.15897,
+              "mean_rate_hz": [
+                31.9,
+                26.15
+              ],
+              "max_rate_hz": [
+                32.0,
+                26.3
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.2684329016065789,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 20.769230939478525,
+              "mean_in_band_fraction": 0.0843125,
+              "mean_rate_hz": [
+                31.625,
+                25.875
+              ],
+              "max_rate_hz": [
+                31.75,
+                26.0
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.21092907693996749,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 22.597354218131628,
+              "mean_in_band_fraction": 0.010425,
+              "mean_rate_hz": [
+                33.5,
+                25.0
+              ],
+              "max_rate_hz": [
+                33.5,
+                25.25
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.21924335987036483,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 22.502551982491582,
+              "mean_in_band_fraction": 0.015875,
+              "mean_rate_hz": [
+                33.375,
+                25.375
+              ],
+              "max_rate_hz": [
+                33.75,
+                25.5
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.21730778275269463,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 22.24043696196128,
+              "mean_in_band_fraction": 0.0069375,
+              "mean_rate_hz": [
+                34.375,
+                27.125
+              ],
+              "max_rate_hz": [
+                34.5,
+                27.25
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.2169127592800857,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 23.298391752571867,
+              "mean_in_band_fraction": 0.0075625,
+              "mean_rate_hz": [
+                35.25,
+                27.0
+              ],
+              "max_rate_hz": [
+                35.5,
+                27.0
+              ]
+            }
+          ]
+        },
+        "test": {
+          "method": "test",
+          "fitness": 0.11012471619860648,
+          "count": 28,
+          "survived": 25,
+          "successes": 0,
+          "mean_rmse_deg": 29.1143572639995,
+          "worst_rmse_deg": 90.0,
+          "mean_in_band_fraction": 0.06601375,
+          "mean_velocity_rmse_rad_s": 3.3199573653213137,
+          "mean_rate_hz": [
+            29.723214285714285,
+            23.13214285714286
+          ],
+          "max_rate_hz": [
+            35.75,
+            27.25
+          ],
+          "both_active": 25,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 4,
+              "fitness": 0.07247340758614017,
+              "successes": 0,
+              "survived": 3,
+              "mean_rmse_deg": 38.014017253223784,
+              "mean_in_band_fraction": 0.18304874999999998,
+              "mean_rate_hz": [
+                23.9625,
+                19.7
+              ],
+              "max_rate_hz": [
+                31.95,
+                26.4
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 4,
+              "fitness": 0.30480842398039887,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 20.784825278770843,
+              "mean_in_band_fraction": 0.1724225,
+              "mean_rate_hz": [
+                32.1,
+                26.1
+              ],
+              "max_rate_hz": [
+                32.2,
+                26.3
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 4,
+              "fitness": 0.2536976257993834,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 21.16982674853801,
+              "mean_in_band_fraction": 0.08015624999999998,
+              "mean_rate_hz": [
+                32.0,
+                25.5
+              ],
+              "max_rate_hz": [
+                32.25,
+                25.5
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 4,
+              "fitness": 0.20594939991004024,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 22.42237201715128,
+              "mean_in_band_fraction": 0.00268125,
+              "mean_rate_hz": [
+                33.5625,
+                25.0625
+              ],
+              "max_rate_hz": [
+                34.25,
+                25.5
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 4,
+              "fitness": 0.02008425002855435,
+              "successes": 0,
+              "survived": 3,
+              "mean_rmse_deg": 39.13068576823169,
+              "mean_in_band_fraction": 0.010925,
+              "mean_rate_hz": [
+                25.375,
+                19.125
+              ],
+              "max_rate_hz": [
+                34.25,
+                26.25
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 4,
+              "fitness": 0.19981659064614543,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 22.709597348971528,
+              "mean_in_band_fraction": 0.00864375,
+              "mean_rate_hz": [
+                34.75,
+                26.1875
+              ],
+              "max_rate_hz": [
+                35.75,
+                26.5
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 4,
+              "fitness": 0.024856092853281955,
+              "successes": 0,
+              "survived": 3,
+              "mean_rmse_deg": 39.56917643310939,
+              "mean_in_band_fraction": 0.00421875,
+              "mean_rate_hz": [
+                26.3125,
+                20.25
+              ],
+              "max_rate_hz": [
+                35.75,
+                27.25
+              ]
+            }
+          ]
+        }
+      },
+      "genome_sha256": "f0839d0119084d5b8bf37753d42cdfa8d64c115481b4d1fd2e0184582a7d7c0f",
+      "genome": "stage2/best_genome.json",
+      "test_used_for_selection": false,
+      "published": "genomes/from_A/02_amplitude20.json"
+    },
+    {
+      "stage": 3,
+      "amplitude_deg": 30,
+      "selected": {
+        "run": "G500/N50",
+        "population": 50,
+        "generations": 500,
+        "validation_fitness": 0.19203610977568264,
+        "test_fitness": 0.19048975685523328,
+        "test_success": 0
+      },
+      "repeat": {
+        "status": "passed",
+        "genome_sha256": "b9955328f2f2aa7770938457959db642c7aff411d537883242f355bf98ec74e4",
+        "exact_arrays": 2593,
+        "history_equal_except_elapsed": true
+      },
+      "banks": {
+        "training": {
+          "method": "training",
+          "fitness": 0.19402730430865636,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 31.833010201936045,
+          "worst_rmse_deg": 34.267729246587635,
+          "mean_in_band_fraction": 0.021681428571428567,
+          "mean_velocity_rmse_rad_s": 3.9373918305062934,
+          "mean_rate_hz": [
+            43.621428571428574,
+            40.15
+          ],
+          "max_rate_hz": [
+            49.75,
+            43.75
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.2618134731799489,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 32.16865672152379,
+              "mean_in_band_fraction": 0.090025,
+              "mean_rate_hz": [
+                41.900000000000006,
+                39.425
+              ],
+              "max_rate_hz": [
+                42.2,
+                39.45
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.22480332523844632,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.117494825034946,
+              "mean_in_band_fraction": 0.054169999999999996,
+              "mean_rate_hz": [
+                42.45,
+                39.5
+              ],
+              "max_rate_hz": [
+                43.0,
+                39.8
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.1846854022142248,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 30.970358132409057,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                44.0,
+                38.875
+              ],
+              "max_rate_hz": [
+                44.0,
+                39.5
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.1957897830089232,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.59119599850078,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                41.375,
+                40.25
+              ],
+              "max_rate_hz": [
+                42.0,
+                40.5
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.19010905786048427,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.968334246392928,
+              "mean_in_band_fraction": 0.0013125,
+              "mean_rate_hz": [
+                44.25,
+                39.625
+              ],
+              "max_rate_hz": [
+                45.0,
+                39.75
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.18139418468731552,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.558334936848382,
+              "mean_in_band_fraction": 0.0018875,
+              "mean_rate_hz": [
+                44.5,
+                40.5
+              ],
+              "max_rate_hz": [
+                46.25,
+                41.25
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.2018338007062781,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 33.456696552842416,
+              "mean_in_band_fraction": 0.004375,
+              "mean_rate_hz": [
+                46.875,
+                42.875
+              ],
+              "max_rate_hz": [
+                49.75,
+                43.75
+              ]
+            }
+          ]
+        },
+        "validation": {
+          "method": "validation",
+          "fitness": 0.19203610977568264,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 32.02319220221225,
+          "worst_rmse_deg": 35.24156710865444,
+          "mean_in_band_fraction": 0.022536071428571426,
+          "mean_velocity_rmse_rad_s": 3.9711220898002213,
+          "mean_rate_hz": [
+            43.107142857142854,
+            40.28214285714286
+          ],
+          "max_rate_hz": [
+            46.75,
+            43.5
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.2665635608986375,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.629280444204632,
+              "mean_in_band_fraction": 0.09169749999999999,
+              "mean_rate_hz": [
+                42.474999999999994,
+                39.325
+              ],
+              "max_rate_hz": [
+                42.65,
+                39.35
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.22458504854808814,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.495292027524513,
+              "mean_in_band_fraction": 0.05513,
+              "mean_rate_hz": [
+                41.9,
+                39.400000000000006
+              ],
+              "max_rate_hz": [
+                41.9,
+                39.6
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.1803216325873493,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 30.72759425840033,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                42.875,
+                39.375
+              ],
+              "max_rate_hz": [
+                43.5,
+                40.25
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.17661623215450517,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 31.1171935959542,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                44.125,
+                39.25
+              ],
+              "max_rate_hz": [
+                44.75,
+                39.25
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.1898521820350737,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 32.05201048911902,
+              "mean_in_band_fraction": 0.002425,
+              "mean_rate_hz": [
+                43.75,
+                40.5
+              ],
+              "max_rate_hz": [
+                44.5,
+                41.0
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.18731639437403655,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 32.75743793045987,
+              "mean_in_band_fraction": 0.0043625,
+              "mean_rate_hz": [
+                42.375,
+                41.125
+              ],
+              "max_rate_hz": [
+                45.5,
+                42.5
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.20238285555842891,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 34.38353666982319,
+              "mean_in_band_fraction": 0.0041375,
+              "mean_rate_hz": [
+                44.25,
+                43.0
+              ],
+              "max_rate_hz": [
+                46.75,
+                43.5
+              ]
+            }
+          ]
+        },
+        "test": {
+          "method": "test",
+          "fitness": 0.19048975685523328,
+          "count": 28,
+          "survived": 28,
+          "successes": 0,
+          "mean_rmse_deg": 31.758287691425384,
+          "worst_rmse_deg": 34.1648131912633,
+          "mean_in_band_fraction": 0.02144839285714285,
+          "mean_velocity_rmse_rad_s": 3.9628976501668776,
+          "mean_rate_hz": [
+            43.55357142857143,
+            40.332142857142856
+          ],
+          "max_rate_hz": [
+            46.25,
+            43.75
+          ],
+          "both_active": 28,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 4,
+              "fitness": 0.26120311403579677,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 31.854741950371704,
+              "mean_in_band_fraction": 0.08719874999999999,
+              "mean_rate_hz": [
+                42.475,
+                39.3625
+              ],
+              "max_rate_hz": [
+                42.75,
+                39.45
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 4,
+              "fitness": 0.2233416136039926,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 31.836725411052484,
+              "mean_in_band_fraction": 0.05870249999999999,
+              "mean_rate_hz": [
+                42.4,
+                39.4
+              ],
+              "max_rate_hz": [
+                43.0,
+                39.8
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 4,
+              "fitness": 0.18671812566591178,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 30.938008493792772,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                43.0625,
+                39.3125
+              ],
+              "max_rate_hz": [
+                43.75,
+                39.5
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 4,
+              "fitness": 0.17966729794632025,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 31.809450094708538,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                42.875,
+                40.625
+              ],
+              "max_rate_hz": [
+                43.5,
+                41.75
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 4,
+              "fitness": 0.179018432512736,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 31.621514265237668,
+              "mean_in_band_fraction": 0.0005625,
+              "mean_rate_hz": [
+                43.6875,
+                40.1875
+              ],
+              "max_rate_hz": [
+                46.25,
+                41.25
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 4,
+              "fitness": 0.18087879917615848,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 30.734302689688423,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                44.75,
+                40.0
+              ],
+              "max_rate_hz": [
+                46.0,
+                40.75
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 4,
+              "fitness": 0.19894366464040608,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 33.51327093512607,
+              "mean_in_band_fraction": 0.003675,
+              "mean_rate_hz": [
+                45.625,
+                43.4375
+              ],
+              "max_rate_hz": [
+                46.25,
+                43.75
+              ]
+            }
+          ]
+        }
+      },
+      "genome_sha256": "b9955328f2f2aa7770938457959db642c7aff411d537883242f355bf98ec74e4",
+      "genome": "stage3/best_genome.json",
+      "test_used_for_selection": false,
+      "published": "genomes/from_A/03_amplitude30.json"
+    },
+    {
+      "stage": 4,
+      "amplitude_deg": 40,
+      "selected": {
+        "run": "G500/N30",
+        "population": 30,
+        "generations": 500,
+        "validation_fitness": 0.1498593387057448,
+        "test_fitness": 0.14831559669794328,
+        "test_success": 0
+      },
+      "repeat": {
+        "status": "passed",
+        "genome_sha256": "17b6af8e864ae66b205b44b1d891e49c98e884e1025cee34cef1c2e6ad13259e",
+        "exact_arrays": 2593,
+        "history_equal_except_elapsed": true
+      },
+      "banks": {
+        "training": {
+          "method": "training",
+          "fitness": 0.145981588916882,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 41.601778791696645,
+          "worst_rmse_deg": 43.72064912378787,
+          "mean_in_band_fraction": 0.006972857142857143,
+          "mean_velocity_rmse_rad_s": 5.308424512291853,
+          "mean_rate_hz": [
+            60.910714285714285,
+            60.24285714285714
+          ],
+          "max_rate_hz": [
+            62.25,
+            68.25
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.17993936235462107,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 43.44328618512429,
+              "mean_in_band_fraction": 0.029124999999999998,
+              "mean_rate_hz": [
+                60.150000000000006,
+                60.175
+              ],
+              "max_rate_hz": [
+                60.2,
+                60.3
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.16503646254529092,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.64620877453515,
+              "mean_in_band_fraction": 0.01876,
+              "mean_rate_hz": [
+                60.6,
+                59.900000000000006
+              ],
+              "max_rate_hz": [
+                60.6,
+                60.2
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.16216522739530395,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.77012697755568,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.875,
+                58.5
+              ],
+              "max_rate_hz": [
+                61.0,
+                59.0
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.1634410173648613,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.812181651356624,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                62.0,
+                58.875
+              ],
+              "max_rate_hz": [
+                62.0,
+                59.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.16862471629982662,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 42.434382125408405,
+              "mean_in_band_fraction": 0.000925,
+              "mean_rate_hz": [
+                61.0,
+                58.0
+              ],
+              "max_rate_hz": [
+                61.25,
+                59.0
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.16225032773006817,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 42.89752206261423,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                61.25,
+                58.125
+              ],
+              "max_rate_hz": [
+                62.25,
+                58.75
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.11894566894029433,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 37.208743765282165,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.5,
+                68.125
+              ],
+              "max_rate_hz": [
+                61.25,
+                68.25
+              ]
+            }
+          ]
+        },
+        "validation": {
+          "method": "validation",
+          "fitness": 0.1498593387057448,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 41.859338157983984,
+          "worst_rmse_deg": 44.295771452545566,
+          "mean_in_band_fraction": 0.007304642857142857,
+          "mean_velocity_rmse_rad_s": 5.29191933322859,
+          "mean_rate_hz": [
+            60.56428571428571,
+            59.82142857142857
+          ],
+          "max_rate_hz": [
+            62.25,
+            67.5
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.18022249207653687,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 43.26443506924472,
+              "mean_in_band_fraction": 0.0253775,
+              "mean_rate_hz": [
+                60.275,
+                59.8
+              ],
+              "max_rate_hz": [
+                60.3,
+                59.85
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.17123816064048836,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 42.12007212682421,
+              "mean_in_band_fraction": 0.02463,
+              "mean_rate_hz": [
+                60.05,
+                59.7
+              ],
+              "max_rate_hz": [
+                60.1,
+                60.0
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.15414019006347052,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.516951648950396,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                61.25,
+                59.75
+              ],
+              "max_rate_hz": [
+                62.25,
+                60.75
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.1551934986601385,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.00725317202344,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.625,
+                60.25
+              ],
+              "max_rate_hz": [
+                61.25,
+                61.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.16207025557273863,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 41.87094503294366,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                61.25,
+                58.25
+              ],
+              "max_rate_hz": [
+                61.5,
+                59.5
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.16097540704177876,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 42.32817042327669,
+              "mean_in_band_fraction": 0.0003625,
+              "mean_rate_hz": [
+                59.75,
+                58.75
+              ],
+              "max_rate_hz": [
+                60.25,
+                60.5
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.13469084861826902,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 40.90753963262475,
+              "mean_in_band_fraction": 0.0007625,
+              "mean_rate_hz": [
+                60.75,
+                62.25
+              ],
+              "max_rate_hz": [
+                62.25,
+                67.5
+              ]
+            }
+          ]
+        },
+        "test": {
+          "method": "test",
+          "fitness": 0.14831559669794328,
+          "count": 28,
+          "survived": 28,
+          "successes": 0,
+          "mean_rmse_deg": 42.03886993009206,
+          "worst_rmse_deg": 43.86492931410699,
+          "mean_in_band_fraction": 0.0076044642857142864,
+          "mean_velocity_rmse_rad_s": 5.290553535005353,
+          "mean_rate_hz": [
+            60.93571428571429,
+            59.775
+          ],
+          "max_rate_hz": [
+            63.0,
+            70.5
+          ],
+          "both_active": 28,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 4,
+              "fitness": 0.17819367471618844,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 43.498501394349866,
+              "mean_in_band_fraction": 0.03181625,
+              "mean_rate_hz": [
+                60.2375,
+                59.949999999999996
+              ],
+              "max_rate_hz": [
+                60.5,
+                60.4
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 4,
+              "fitness": 0.1662738185445083,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 42.1522707278307,
+              "mean_in_band_fraction": 0.021102500000000003,
+              "mean_rate_hz": [
+                60.625,
+                59.725
+              ],
+              "max_rate_hz": [
+                61.4,
+                60.6
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 4,
+              "fitness": 0.15843861132191128,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 41.85280610940855,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                61.3125,
+                59.375
+              ],
+              "max_rate_hz": [
+                62.0,
+                59.75
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 4,
+              "fitness": 0.16048998039215884,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 41.60570524450656,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                61.25,
+                59.75
+              ],
+              "max_rate_hz": [
+                62.0,
+                61.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 4,
+              "fitness": 0.1665310510937831,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 41.97999923781684,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.125,
+                59.0625
+              ],
+              "max_rate_hz": [
+                60.75,
+                59.75
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 4,
+              "fitness": 0.15581877735225796,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 43.036737497725376,
+              "mean_in_band_fraction": 0.00018125,
+              "mean_rate_hz": [
+                61.5625,
+                57.75
+              ],
+              "max_rate_hz": [
+                63.0,
+                60.0
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 4,
+              "fitness": 0.127152230755797,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 40.14606929900651,
+              "mean_in_band_fraction": 0.00013125,
+              "mean_rate_hz": [
+                61.4375,
+                62.8125
+              ],
+              "max_rate_hz": [
+                62.75,
+                70.5
+              ]
+            }
+          ]
+        }
+      },
+      "genome_sha256": "17b6af8e864ae66b205b44b1d891e49c98e884e1025cee34cef1c2e6ad13259e",
+      "genome": "stage4/best_genome.json",
+      "test_used_for_selection": false,
+      "published": "genomes/from_A/04_amplitude40.json"
+    },
+    {
+      "stage": 5,
+      "amplitude_deg": 50,
+      "selected": {
+        "run": "G500/N50",
+        "population": 50,
+        "generations": 500,
+        "validation_fitness": 0.14549787036957637,
+        "test_fitness": 0.08091141156515388,
+        "test_success": 0
+      },
+      "repeat": {
+        "status": "passed",
+        "genome_sha256": "15308c0f1f68b26de8f5a5ef41025fa98a41e0b5fe5d5ce807d1983907f5082b",
+        "exact_arrays": 2593,
+        "history_equal_except_elapsed": true
+      },
+      "banks": {
+        "training": {
+          "method": "training",
+          "fitness": 0.1432128151263502,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 56.69240925930234,
+          "worst_rmse_deg": 59.03367226395114,
+          "mean_in_band_fraction": 0.007368214285714286,
+          "mean_velocity_rmse_rad_s": 6.62538331446435,
+          "mean_rate_hz": [
+            60.98571428571428,
+            50.121428571428574
+          ],
+          "max_rate_hz": [
+            62.75,
+            57.25
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.1605365773290192,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 58.04769399745917,
+              "mean_in_band_fraction": 0.0253025,
+              "mean_rate_hz": [
+                60.525,
+                51.425
+              ],
+              "max_rate_hz": [
+                60.65,
+                51.6
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.1573090037869591,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 57.16876194451869,
+              "mean_in_band_fraction": 0.01905,
+              "mean_rate_hz": [
+                60.75,
+                50.3
+              ],
+              "max_rate_hz": [
+                61.0,
+                51.0
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.1445379571597706,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 55.50624131172047,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.5,
+                51.125
+              ],
+              "max_rate_hz": [
+                61.25,
+                51.25
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.16113751659596084,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 56.76756200449324,
+              "mean_in_band_fraction": 0.0022375,
+              "mean_rate_hz": [
+                60.375,
+                48.75
+              ],
+              "max_rate_hz": [
+                61.0,
+                49.5
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.14878908494925258,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 56.8711023390671,
+              "mean_in_band_fraction": 0.002,
+              "mean_rate_hz": [
+                62.625,
+                48.5
+              ],
+              "max_rate_hz": [
+                62.75,
+                49.75
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.155944937440638,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 57.92596118254032,
+              "mean_in_band_fraction": 0.0022875,
+              "mean_rate_hz": [
+                61.5,
+                47.375
+              ],
+              "max_rate_hz": [
+                62.75,
+                48.5
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.13631760779649008,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 54.55954203531729,
+              "mean_in_band_fraction": 0.0007,
+              "mean_rate_hz": [
+                60.625,
+                53.375
+              ],
+              "max_rate_hz": [
+                61.0,
+                57.25
+              ]
+            }
+          ]
+        },
+        "validation": {
+          "method": "validation",
+          "fitness": 0.14549787036957637,
+          "count": 14,
+          "survived": 14,
+          "successes": 0,
+          "mean_rmse_deg": 56.8446741321993,
+          "worst_rmse_deg": 59.16315161092648,
+          "mean_in_band_fraction": 0.006640000000000002,
+          "mean_velocity_rmse_rad_s": 6.6102290699324735,
+          "mean_rate_hz": [
+            60.55357142857143,
+            50.103571428571435
+          ],
+          "max_rate_hz": [
+            62.75,
+            55.25
+          ],
+          "both_active": 14,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 2,
+              "fitness": 0.1670170401255474,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 58.56751172137277,
+              "mean_in_band_fraction": 0.0230075,
+              "mean_rate_hz": [
+                60.05,
+                51.375
+              ],
+              "max_rate_hz": [
+                60.6,
+                51.9
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 2,
+              "fitness": 0.15189638364697625,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 57.48300646535263,
+              "mean_in_band_fraction": 0.017335,
+              "mean_rate_hz": [
+                60.95,
+                50.35
+              ],
+              "max_rate_hz": [
+                61.0,
+                50.5
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 2,
+              "fitness": 0.14925700773492107,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 56.62324384776014,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.875,
+                49.125
+              ],
+              "max_rate_hz": [
+                61.5,
+                49.75
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 2,
+              "fitness": 0.15466047408503164,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 55.43431937148823,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                59.5,
+                51.25
+              ],
+              "max_rate_hz": [
+                60.0,
+                52.0
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 2,
+              "fitness": 0.15174865499117315,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 56.12797399821461,
+              "mean_in_band_fraction": 0.001925,
+              "mean_rate_hz": [
+                60.5,
+                50.0
+              ],
+              "max_rate_hz": [
+                61.75,
+                51.75
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 2,
+              "fitness": 0.15683312602616573,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 58.33679278774197,
+              "mean_in_band_fraction": 0.0039875,
+              "mean_rate_hz": [
+                61.0,
+                46.5
+              ],
+              "max_rate_hz": [
+                61.5,
+                48.0
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 2,
+              "fitness": 0.13625813277204196,
+              "successes": 0,
+              "survived": 2,
+              "mean_rmse_deg": 55.33987073346475,
+              "mean_in_band_fraction": 0.000225,
+              "mean_rate_hz": [
+                61.0,
+                52.125
+              ],
+              "max_rate_hz": [
+                62.75,
+                55.25
+              ]
+            }
+          ]
+        },
+        "test": {
+          "method": "test",
+          "fitness": 0.08091141156515388,
+          "count": 28,
+          "survived": 27,
+          "successes": 0,
+          "mean_rmse_deg": 57.51084610458581,
+          "worst_rmse_deg": 90.0,
+          "mean_in_band_fraction": 0.005487678571428571,
+          "mean_velocity_rmse_rad_s": 6.954400895784171,
+          "mean_rate_hz": [
+            58.625,
+            48.707142857142856
+          ],
+          "max_rate_hz": [
+            64.75,
+            64.0
+          ],
+          "both_active": 27,
+          "per_frequency": [
+            {
+              "frequency_hz": 0.1,
+              "cases": 4,
+              "fitness": 0.16006601282023014,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 58.46684650841547,
+              "mean_in_band_fraction": 0.02396125,
+              "mean_rate_hz": [
+                60.575,
+                51.050000000000004
+              ],
+              "max_rate_hz": [
+                60.75,
+                51.65
+              ]
+            },
+            {
+              "frequency_hz": 0.2,
+              "cases": 4,
+              "fitness": -0.003522427691966437,
+              "successes": 0,
+              "survived": 3,
+              "mean_rmse_deg": 65.22423367682796,
+              "mean_in_band_fraction": 0.0087275,
+              "mean_rate_hz": [
+                45.425,
+                38.025
+              ],
+              "max_rate_hz": [
+                60.7,
+                51.6
+              ]
+            },
+            {
+              "frequency_hz": 0.5,
+              "cases": 4,
+              "fitness": 0.15113348180409117,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 55.21984765763874,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.5,
+                50.8125
+              ],
+              "max_rate_hz": [
+                61.75,
+                52.0
+              ]
+            },
+            {
+              "frequency_hz": 1.0,
+              "cases": 4,
+              "fitness": 0.15481369497844358,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 56.012489734029714,
+              "mean_in_band_fraction": 0.0,
+              "mean_rate_hz": [
+                60.6875,
+                50.0
+              ],
+              "max_rate_hz": [
+                61.25,
+                50.5
+              ]
+            },
+            {
+              "frequency_hz": 2.0,
+              "cases": 4,
+              "fitness": 0.1508122532423003,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 56.117766782642555,
+              "mean_in_band_fraction": 0.00126875,
+              "mean_rate_hz": [
+                60.25,
+                49.9375
+              ],
+              "max_rate_hz": [
+                62.0,
+                51.0
+              ]
+            },
+            {
+              "frequency_hz": 3.0,
+              "cases": 4,
+              "fitness": 0.13128186127294983,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 59.29518652289843,
+              "mean_in_band_fraction": 0.00425625,
+              "mean_rate_hz": [
+                63.0,
+                44.5
+              ],
+              "max_rate_hz": [
+                64.75,
+                47.5
+              ]
+            },
+            {
+              "frequency_hz": 5.0,
+              "cases": 4,
+              "fitness": 0.12858665108830541,
+              "successes": 0,
+              "survived": 4,
+              "mean_rmse_deg": 52.23955184964769,
+              "mean_in_band_fraction": 0.0002,
+              "mean_rate_hz": [
+                59.9375,
+                56.625
+              ],
+              "max_rate_hz": [
+                62.25,
+                64.0
+              ]
+            }
+          ]
+        }
+      },
+      "genome_sha256": "15308c0f1f68b26de8f5a5ef41025fa98a41e0b5fe5d5ce807d1983907f5082b",
+      "genome": "stage5/best_genome.json",
+      "test_used_for_selection": false,
+      "published": "genomes/from_A/05_amplitude50.json"
+    }
+  ]
+}
