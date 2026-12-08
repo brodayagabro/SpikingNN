@@ -7,3 +7,6 @@ __pycache__/
 .ipynb_checkpoints/
 !src/activity.ipynb
 !figures/*.png
+!figures/from_*/*.png
+*.log
+*.pid

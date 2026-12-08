@@ -22,12 +22,15 @@ from model import evaluate_population,simulate
 def test_layout_and_dependencies():
     assert {p.name for p in exp.ROOT.iterdir()}=={'README.md','configs','genomes','figures','src'}
     assert {p.name for p in (exp.ROOT/'configs').glob('*.json')}=={f'stage{s}.json' for s in exp.STAGES}|{'muscle_times.json'}
-    assert {p.name for p in (exp.ROOT/'src').glob('*.py')}=={'experiment.py','sweep.py','verify.py','figures.py','muscle_times.py'}
+    assert {p.name for p in (exp.ROOT/'src').glob('*.py')}=={'experiment.py','sweep.py','verify.py','figures.py','muscle_times.py','parent_sweep.py'}
     for path in (exp.ROOT/'src').glob('*.py'):
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node,ast.ImportFrom) and node.module:
                 assert not node.module.startswith(('A_balance','B_balance','C_setpoint_balance','experiments'))
     for link in re.findall(r'\]\(([^)]+)\)',(exp.ROOT/'README.md').read_text()):
+        # Documented local calculation artifacts are optional in a source checkout.
+        if (SOURCE/'results').resolve() in (exp.ROOT/link).resolve().parents:
+            continue
         assert (exp.ROOT/link).exists(),link
 
 

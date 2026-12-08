@@ -69,6 +69,8 @@ the parent directory: `model.py`, `genome.py`, `evolution.py`, `progress.py`.
 SpikingNN and other experiment directories are not runtime dependencies.
 
 `src/muscle_times.py` and `configs/muscle_times.json` define the additional four-time-constant study.
+`src/parent_sweep.py` and `configs/parent_sweep/` define the independent
+A/B-parent comparison described at the end of this document.
 
 ## Selected stages
 
@@ -411,3 +413,246 @@ to make a mismatch pass.
 The complete selected C_setpoint chain was trained again in `../results/C_setpoint/refactor_20261130` using the commands above with a new output name. Stage reference checks, complete archived numerical arrays, non-time histories and portable genomes matched exactly. Each parent was produced again by the preceding stage. No reference or published genome was changed.
 
 Stage 1 used four workers; stages 2–5 used twelve. The four-time-constant run was also repeated at M=45/G=150 with twelve workers, starting from the freshly reproduced stage-5 genome. Its genome and all numerical outputs matched the selected archive, including the 246/408 test success count.
+
+## Controlled comparison: 1000 versus 500 generations
+
+<!-- BUDGET1000_START -->
+The C3/C4/C5 runs are repeated with 1000 generations and the previously
+selected populations 30/25/10. Each run starts from its original parent:
+C3 from `03_angles20.json`, C4 from `04_angles30.json`, C5 from
+`05_angles40.json`. These are three independent comparisons; a newly trained
+C3 does not become the parent of this C4 comparison.
+
+Seed=42, initial population construction, gene bounds, banks, fitness and
+mutation settings are unchanged. The cosine mutation schedule spans the
+new 1000-generation budget, so this is a fresh training run rather than
+continuation of a checkpoint at generation 500. Validation retains the
+original checkpoints and continues every 50 generations from 550 to 1000.
+The best genome is selected by validation; test is used only for evaluation.
+The original published genomes remain available unchanged.
+
+From `C_setpoint`, after installing the shared requirements:
+
+```bash
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=8 NUMBA_NUM_THREADS=8
+python src/experiment.py train --stage 3 --config configs/budget1000/stage3.json --parent genomes/03_angles20.json --workers 8 --output ../results/C_setpoint/budget1000_20261201/stage3
+python src/experiment.py train --stage 4 --config configs/budget1000/stage4.json --parent genomes/04_angles30.json --workers 8 --output ../results/C_setpoint/budget1000_20261201/stage4
+python src/experiment.py train --stage 5 --config configs/budget1000/stage5.json --parent genomes/05_angles40.json --workers 4 --output ../results/C_setpoint/budget1000_20261201/stage5
+```
+
+Each output contains `best_genome.json`, the selected training/validation/test
+metrics, initial and final populations, all validation improvements, and
+training histories. Comparison summaries are stored under
+`../results/C_setpoint/budget1000_20261201/`; console logs are in `../log/`.
+
+Runtime: C3/C4 use eight workers; C5 uses four. C3/C4 were restarted in
+independent user services after the initial launcher stopped. Their partial
+first attempts are retained under `interrupted/` for exact prefix checks.
+
+Status: **completed and independently re-evaluated**. All three parents, initial populations, RNG states and banks matched the 500-generation references exactly. The restarted C3/C4 prefixes matched through generations 600/650.
+
+| Stage | Population | Selected generation | Train fitness 500 → 1000 | Validation fitness 500 → 1000 | Test fitness 500 → 1000 | Test success 500 → 1000 |
+|---|---:|---:|---|---|---|---|
+| C3 | 30 | 950 | 0.712526 → 0.702826 | 0.762522 → 0.743250 | 0.597232 → 0.775649 | 399/408 → 402/408 |
+| C4 | 25 | 950 | 0.448979 → 0.429697 | 0.534949 → 0.476540 | 0.455153 → 0.428126 | 317/408 → 232/408 |
+| C5 | 10 | 30 | 0.269164 → 0.232746 | 0.338189 → 0.260272 | 0.379025 → 0.322666 | 278/408 → 234/408 |
+
+| Stage | Test late RMSE, degrees 500 → 1000 | Mean F/E Hz 500 → 1000 | Maximum F/E Hz, 1000 | Both active 500 → 1000 |
+|---|---|---|---|---|
+| C3 | 1.9099 → 1.3220 | 24.83/27.49 → 30.16/29.80 | 40.5/37.0 | 407/408 → 408/408 |
+| C4 | 3.2395 → 3.9144 | 25.68/30.23 → 27.82/31.33 | 31.5/42.5 | 405/408 → 404/408 |
+| C5 | 11.6000 → 8.3724 | 25.40/27.47 → 26.10/30.32 | 35.0/48.0 | 365/408 → 397/408 |
+
+In this seed-42 comparison, C3 improved on test fitness, success and late RMSE; both neurons fired in the fitness window in all 408 test episodes. Its validation fitness was slightly lower than the original run. C4/C5 lost test fitness and strict successes. C5 nevertheless reduced mean late RMSE and increased the count of episodes with activity in both neurons. More generations therefore did not improve every metric or every stage.
+
+These are independent repeats from the original parents. The improved C3 was not passed to C4 in this comparison. The cosine schedule spans the new full budget; the experiment does not measure continuation of the old final population.
+
+Portable copies of the three selected genomes:
+
+- [C3, ±30°](genomes/budget1000/C3_angles30.json)
+- [C4, ±40°](genomes/budget1000/C4_angles40.json)
+- [C5, ±50°](genomes/budget1000/C5_angles50.json)
+
+Local calculation artifacts (excluded from Git):
+
+- [Complete comparison and commands](../results/C_setpoint/budget1000_20261201/README.md)
+- [Aggregate CSV](../results/C_setpoint/budget1000_20261201/comparison.csv)
+- [Per-target CSV](../results/C_setpoint/budget1000_20261201/target_comparison.csv)
+- [Validation learning curves](../results/C_setpoint/budget1000_20261201/learning_comparison.png)
+- [Full comparison and invariant checks](../results/C_setpoint/budget1000_20261201/comparison.json)
+
+<!-- BUDGET1000_END -->
+
+## Direct C3/C4/C5 learning from A and B
+
+Status: **cancelled by request after 156/1026 completed trainings**, on
+1 December 2026. Local outputs are retained in
+`../results/C_setpoint/parent_sweep_20261201/`; no final top-five ranking was
+produced. The service `c-parent-sweep-20261201.service` is stopped.
+The protocol below describes that archived attempt. The later study with
+neuromuscular w in [0, 0.02] was removed at the user's request on
+3 December 2026, including its inputs, numerical results, logs and activity
+figures. The original sequential chain and this earlier archive are retained.
+
+This separate study compares six independent branches: A→C3, B→C3,
+A→C4, B→C4, A→C5 and B→C5. C3/C4/C5 use target and initial-angle
+ranges ±30°/±40°/±50°, respectively, and initial speed ±1 rad/s.
+Every run starts directly from its A or B parent; no result is passed
+between these three ranges. This is different from the five-stage chain.
+
+Parents are the final selected ±50° A and B controllers, originally
+`A_balance/genomes/03_angles50.json` and `B_balance/genomes/03_angles50.json`.
+They are copied into `configs/parent_sweep/parents/`, alongside their C-format
+representations. These local copies are sufficient to run the study after
+removing the A/B directories. `manifest.json` records their hashes.
+
+All 52 physical parent values are preserved byte for byte. Eight cubic
+command coefficients start at zero. Both branches use the existing C
+parameter bounds, including 0.02≤muscle w<0.1. A's two muscle weights
+already lie inside this range; only their normalized representation changes.
+There is no physical clipping. Muscle times remain fixed at 71/130 ms;
+afferent weights remain bounded by ±50, N≤100 and crossed output weights<0.1.
+
+Each of the six JSON files is a complete experiment definition. The grid
+is **M=10,15,…,50** and **G=100,150,…,1000**: 171 independent trainings per
+branch, **1026 total**, with 16,929,000 population-generations. GA seed=42,
+per-coordinate mutation probability=0.3. The cosine mutation standard
+deviation decreases from 0.20 to 0.015 over each run's own budget.
+
+For every run, PCG64 is reset to seed 42. The initial population is generated
+in normalized gene coordinates: Gaussian perturbations with σ_init=0.1
+around the copied parent, reflected into [0,1]; row 0 is replaced by the
+exact parent; the last floor(M/4) rows are independently uniform in [0,1].
+Fixed genes do not enter this vector. The cubic coefficient perturbation
+therefore has standard deviation 200 model units before reflection.
+There is no reuse of final populations from another run.
+
+The original stage-specific banks and bank seeds are unchanged:
+40 train / 108 validation / 408 test episodes, with 5/9/17 target angles.
+Fitness remains `v3_rate_quad` with λ=0.15, coactivation/rate weights
+0.7/0.3 and frequency threshold/scale 50/25 Hz. No softer fitness is used
+in this comparison.
+
+The existing trainer selects its run winner by validation at generations
+30, 60, 100, then every 50 generations and the final generation. After
+all runs finish, each branch contributes its **five highest-validation
+unique physical genomes among run winners**. Exact duplicates are removed;
+ties follow the declared grid order. Test scores and plots do not determine
+the selection. All selected genomes are independently evaluated again on
+all three banks; the original A/B parents are also evaluated on these banks.
+
+Run from `topubsrc` with the shared environment:
+
+```bash
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2
+python C_setpoint/src/parent_sweep.py plan
+python C_setpoint/src/parent_sweep.py run \
+  --jobs 8 --workers 2 \
+  --output results/C_setpoint/parent_sweep_20261201 \
+  --logs log/C_parent_sweep_20261201
+```
+
+Use a new output directory for a new study. Eight simultaneous runs with
+two Numba workers each use up to 16 CPU threads. The launcher copies the
+inputs and a frozen runtime into the output directory, then executes that
+runtime. Later working-tree edits cannot change an active study.
+Per-run logs go to `log/`; numerical outputs remain ignored by Git.
+
+Status, restart after interruption, and final analysis:
+
+```bash
+python C_setpoint/src/parent_sweep.py status \
+  --output results/C_setpoint/parent_sweep_20261201
+
+python results/C_setpoint/parent_sweep_20261201/source/C_setpoint/src/parent_sweep.py run \
+  --inputs results/C_setpoint/parent_sweep_20261201/inputs \
+  --output results/C_setpoint/parent_sweep_20261201 \
+  --jobs 8 --workers 2 --resume
+
+python results/C_setpoint/parent_sweep_20261201/source/C_setpoint/src/parent_sweep.py analyze \
+  --output results/C_setpoint/parent_sweep_20261201 --workers 2
+```
+
+Do not start a second launcher while one is running; a lock prevents it.
+Resume verifies inputs and source hashes, keeps completed runs, and restarts
+interrupted runs from their original parents. Final analysis runs automatically
+after the full grid; the last command repeats analysis only. Add
+`--partial --limit 1` for explicitly provisional plots while training continues.
+The reported remaining time extrapolates completed population-generations;
+early estimates are affected by compilation and unequal trajectory costs.
+
+To prepare a different study from explicit parents, use a new input directory:
+
+```bash
+python C_setpoint/src/parent_sweep.py prepare \
+  --parent-a A_balance/genomes/03_angles50.json \
+  --parent-b B_balance/genomes/03_angles50.json \
+  --inputs C_setpoint/configs/another_parent_study
+```
+
+Pass the same `--inputs` path to `plan` and `run`. Existing input directories
+are never overwritten. An individual grid point can also be run directly:
+
+```bash
+python C_setpoint/src/experiment.py train --stage 3 \
+  --config C_setpoint/configs/parent_sweep/A_C3.json \
+  --parent C_setpoint/configs/parent_sweep/parents/A_initial_C.json \
+  --population 30 --generations 500 --workers 2 \
+  --output results/C_setpoint/direct_A_C3_M30_G500
+```
+
+The output contains `plan.json`, `inputs/`, `source/`, `status.json`,
+`summary.csv` and six branch directories. Each grid point retains its
+parent, initial population, RNG state, checkpoints, fitness histories,
+winner and test metrics. `analysis/README.md` reports the final ranking;
+`analysis/top5.json` stores all detailed summaries. For each of up to
+30 selected genomes, `analysis/<branch>/rank01/` through `rank05/` contain
+`genome.json`, `evaluation.json`, `oscillations.csv` and four figures.
+
+Full test metrics use **all 408 episodes**. Additional dynamics diagnostics
+use **51 predetermined conditions**: every one of the 17 test targets, with
+low/middle/high initial-angle ranks. Figures show nine of these target
+angles, including held-out intermediate targets. Conditions are chosen
+before inspecting trajectories. Time series, late angle errors and phase
+portraits distinguish centered oscillations from steady bias, drift and falls.
+Reported angle/muscle cycle frequencies require at least three prominent
+peaks; missing values mean no reliable estimate, not zero frequency.
+
+The original strict criterion requires angle error≤5° and speed≤0.35 rad/s
+continuously after 3 s. A centered ±3° sinusoid at 2 Hz exceeds this speed
+threshold. The diagnostic separately counts surviving episodes with final-5-s
+mean error within ±2°, P95 absolute error≤5° and absolute drift≤0.2°/s,
+without a speed threshold. Its denominator is 51, not 408. These diagnostic
+counts are not training fitness or replacement test successes. If small
+centered oscillations explain failures, a subsequent controlled comparison
+can test a tolerance-tube reward and separate bias/ripple terms. The present
+sweep keeps the published reward and both neural penalties unchanged.
+
+### Initial diagnostic snapshot, 1 December 2026
+
+The first eight completed grid points were inspected separately from the
+ongoing sweep. One provisional validation winner per branch was evaluated
+again; all six came from M=10, G=100. These are **not** the final top-five
+results and should not be used to judge the full grid.
+
+| Parent → task | Train fitness | Validation fitness | Test fitness | Strict test success |
+|---|---:|---:|---:|---:|
+| A → C3 | 0.170053 | 0.185143 | 0.165827 | 95/408 |
+| B → C3 | 0.291827 | 0.297381 | 0.290971 | 98/408 |
+| A → C4 | 0.181751 | 0.168385 | 0.160201 | 48/408 |
+| B → C4 | 0.197432 | 0.176047 | 0.164602 | 26/408 |
+| A → C5 | 0.166655 | 0.086497 | 0.148861 | 24/408 |
+| B → C5 | 0.191489 | 0.166509 | 0.153352 | 24/408 |
+
+All six trajectory figures were visually reviewed. B→C3 has 11 of the
+51 diagnostic episodes with small late bias/ripple that fail only the
+strict speed criterion. Their mean errors are −0.37° to −1.71°, P95 ripple
+about 0.70°–0.81°, and estimated angular cycle frequencies 6.5–8.3 Hz.
+However, its negative targets still show large bias, and some positive
+extreme-target trajectories fall. The initial C4/C5 winners retain zero
+command coefficients and return near zero instead of the requested angle.
+Softening the oscillation criterion alone would not resolve those failures.
+
+Local snapshot: [metrics, genomes and figures](../results/C_setpoint/parent_sweep_20261201/analysis_partial_20261201T104124/README.md)
+and [visual review](../results/C_setpoint/parent_sweep_20261201/analysis_partial_20261201T104124/REVIEW.md).
+This snapshot is retained with the cancelled attempt.

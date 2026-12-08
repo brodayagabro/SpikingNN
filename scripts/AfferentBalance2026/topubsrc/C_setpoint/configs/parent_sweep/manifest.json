@@ -1,0 +1,30 @@
+{
+  "study": "C_direct_A_B_v1",
+  "created_utc": "2026-12-01T10:36:15.630019+00:00",
+  "branches": [
+    "A_C3",
+    "B_C3",
+    "A_C4",
+    "B_C4",
+    "A_C5",
+    "B_C5"
+  ],
+  "parents": {
+    "A": {
+      "source_sha256": "6b295f8554450a2891dc65cdd56fe740a24560287ff3508b6cfd21f01ed508ba",
+      "parent_sha256": "ced37a9aaee696bb3960ab8d51dcdde0f62be65ca13c9cb03bf0108f534e5d6b",
+      "physical_sha256": "0bdb830cd77b4b78c63ceac9e1d98e6f57bbffb330db51ed2f4cd8d76407a470",
+      "changed_coordinate_fields": [
+        "muscles.flexor.w",
+        "muscles.extensor.w"
+      ]
+    },
+    "B": {
+      "source_sha256": "5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952",
+      "parent_sha256": "044ffd1529ac9e790ba49e36d66a3f6d8a21ce7b4b9cb55e35f757ec0b3e6936",
+      "physical_sha256": "84c90f6407fa302a5da0705a8b4cc0c83d2cf5928f75759df96578f8fdfc9bb0",
+      "changed_coordinate_fields": []
+    }
+  },
+  "selection": "top five unique run winners by validation fitness; tests excluded"
+}

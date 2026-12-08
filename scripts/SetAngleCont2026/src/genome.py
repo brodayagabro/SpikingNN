@@ -285,7 +285,7 @@ class TrajectoryGenome:
             neuron, power = divmod(i, 4)
             fields.append(dict(index=52+i, name=self.names[52+i], value=float(value),
                                mutable=True, minimum=-self.bound, maximum=self.bound,
-                               scale='linear', unit='nA',
+                               scale='linear', unit=self.controller.data['trajectory'].get('current_units','nA'),
                                description=f'Coefficient of (desired angle / 45 degrees)**{power}; no measured-state dependence.',
                                system_parameter=f'Applied current to neuron {neuron}'))
         return dict(schema=TRAJECTORY_SCHEMA, configuration=self.controller.data,

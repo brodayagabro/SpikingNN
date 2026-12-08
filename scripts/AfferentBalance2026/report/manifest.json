@@ -3,7 +3,7 @@
   "fitness_version": "v3_rate_quad",
   "sources": {
     "topubsrc/model.py": "05eec60bd764c62e259ed24637310a4116c4d5c3588a3480edd3a1e37c57c21a",
-    "topubsrc/genome.py": "8c476556433b289d371ff4f60a8f8b5c17a0d8e62602cd6b4fd6b30f349b7136",
+    "topubsrc/genome.py": "b1369d3ce143b71782345849d24d2f85c351a6c101023551c673b49dd4e74511",
     "topubsrc/evolution.py": "7459a6a30e804699a7434276d4b492e360143d78102b258fb28a5bdde3903682",
     "topubsrc/A_balance/src/experiment.py": "c2523d2692cc8ca6136cb274e0fe56a4e24fc33deb5dd8300324e84569ce41c2",
     "topubsrc/B_balance/src/experiment.py": "89ebf446094d0583119660f8aea89bb0535ec88dd2376f29843c9c67cfccceb6",
@@ -125,9 +125,9 @@
     "topubsrc/results/C_setpoint/chain_20261126/full_repeat/status.json": "f86bbed93c7af76d701f84c188bcfcad9d75f44107d4bb7dd6370d08c6292086",
     "topubsrc/results/C_setpoint/muscle_times_20261127/reproducibility.json": "856cd72a5e86566f11de91baf784b59f0dc55d95ab1091b94a332b5c0d557114"
   },
-  "data_sha256": "ee2bdf24f7dc200a3d74825d1258f29595d812dd555cc12d844113f4a3e6281f",
-  "builder_sha256": "f03023a1c2d19920dfe32d63e3cbe28f1793670dc57fcb77cc3e4a94c3e34469",
-  "template_sha256": "38ecd5f36fc6ba13592b61fbc75dc284fe0bbd60d8f3c074a82d2711eb0040f2",
+  "data_sha256": "ed15745b6934e79603d2f66b7787d9e40a1fd4ce9e1c0a575602975b1c2da694",
+  "builder_sha256": "b2ec3d7ee117ef56f9b98d6e171b70b7bf1b3ff2ef79a203962ee84701fc990d",
+  "template_sha256": "a23dca0e2b4c24badaf402aa5b3dc3812ac310edb8f8da39c64969e55d8ca759",
   "checks": {
     "fresh_metrics_exact": true,
     "plotted_metrics_exact": true
@@ -236,7 +236,7 @@
     "pdf_header.tex": "27d4cc709c5ceff0b67de8f523a12fc1d8709f666cea96e710064730fe662220"
   },
   "documents": {
-    "REPORT.md": "a909cb41344020586ea50abacc7d88def2e9c1741ed7724c1b680ae1a621cbb2",
+    "REPORT.md": "53c166edf07ce7c4d19452e7107455c8f762680e1454ba6b807f3b85ebce2b13",
     "APPENDIX_PARAMETERS.md": "841a26342a0ed9b0eafc5064f9451d5d327dd276297881ba1a6c841497cb58da"
   },
   "rendering_environment": {

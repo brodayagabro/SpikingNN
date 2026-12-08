@@ -173,9 +173,9 @@ class GenomeConfig:
         p = np.asarray(physical, dtype=float)
         if p.shape != (SIZE,) or not np.isfinite(p).all():
             raise ValueError("Expected 52 finite physical parameters")
-        positive = [0, 1, *range(12, 16), *range(16, 30), *range(42, 48)]
-        if np.any(p[positive] <= 0) or np.any(p[48:52] < 0):
-            raise ValueError("Times, muscle parameters and geometry must be positive; P >= 0")
+        positive = [0, 1, *range(12, 16), *range(17, 23), *range(24, 30), *range(42, 48)]
+        if np.any(p[positive] <= 0) or np.any(p[WEIGHT_INDICES] < 0) or np.any(p[48:52] < 0):
+            raise ValueError("Times, other muscle parameters and geometry must be positive; w and P >= 0")
         if min(p[19], p[20], p[26], p[27]) < .1 or p[46] == p[47]:
             raise ValueError("Muscle times must be >= 0.1 ms and a1 must differ from a2")
         return p

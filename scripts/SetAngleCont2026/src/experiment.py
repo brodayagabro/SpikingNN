@@ -15,7 +15,8 @@ from importlib.metadata import version
 import numpy as np
 from .evolution import Schedule, optimize, reflect, fitness
 from .genome import TrajectoryGenome, load_solution, file_hash, write_json
-from .trajectory import METRIC_COLUMNS, replay, sine_case, sine_reference, trajectory_banks
+from .trajectory import METRIC_COLUMNS, ACTIVITY_METRIC_COLUMNS, replay, sine_case, sine_reference, trajectory_banks
+from .fitness import fitness_parameters,fitness_metadata,FITNESS_VERSION
 from .dynamics import MODEL, TRACE_COLUMNS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,10 +38,10 @@ def resolve(path):
     path=Path(path).expanduser()
     return (path if path.is_absolute() else ROOT/path).resolve()
 
-def initialize_worker(mechanics, banks):
+def initialize_worker(mechanics, banks, activity=False):
     """Cache immutable reference arrays once per worker, avoiding repeated IPC."""
     _WORKER.clear()
-    _WORKER.update(mechanics=np.asarray(mechanics), banks=banks, references={})
+    _WORKER.update(mechanics=np.asarray(mechanics), banks=banks, references={},activity=activity)
 
 
 def evaluate_task(task):
@@ -49,22 +50,23 @@ def evaluate_task(task):
     if bank not in _WORKER['references']:
         _WORKER['references'][bank] = [sine_reference(spec) for spec in _WORKER['banks'][bank]]
     return np.array([replay(physical, coefficients, _WORKER['mechanics'], spec,
-                            reference=reference, tau_s=tau, stride=0)['metrics']
+                            reference=reference, tau_s=tau, stride=0,activity=_WORKER['activity'])['metrics']
                      for spec, reference in zip(_WORKER['banks'][bank], _WORKER['references'][bank])])
 
 
 class Evaluator:
     """Evaluate complete candidate banks with a persistent deterministic pool."""
 
-    def __init__(self, genome, banks, workers=1):
+    def __init__(self, genome, banks, workers=1, fitness_config=None):
         """Store a genome codec and banks; defer process creation until entry."""
         if not isinstance(workers, int) or workers < 1:
             raise ValueError('workers must be a positive integer')
         self.genome, self.banks, self.workers, self.pool = genome, banks, workers, None
+        self.fitness_config=fitness_config
 
     def __enter__(self):
         """Start spawn workers, or initialize the same serial evaluation path."""
-        args = (self.genome.controller.mechanics, self.banks)
+        args = (self.genome.controller.mechanics, self.banks, self.fitness_config is not None)
         if self.workers > 1:
             self.pool = ProcessPoolExecutor(self.workers, mp_context=mp.get_context('spawn'),
                                            initializer=initialize_worker, initargs=args)
@@ -81,23 +83,36 @@ class Evaluator:
         """Return robust fitness and all per-trajectory metrics for every genome."""
         tasks = [(*self.genome.decode(unit), bank, float(tau)) for unit in population]
         metrics = np.array(list(self.pool.map(evaluate_task, tasks) if self.pool else map(evaluate_task, tasks)))
-        return np.array([fitness(row) for row in metrics]), metrics
+        return np.array([fitness(row,self.fitness_config) for row in metrics]), metrics
 
 
-def summarize(name, metrics, specs):
+def summarize(name, metrics, specs, fitness_config=None):
     """Report aggregate tracking errors and failures without dropping hard cases."""
     full = np.isclose(metrics[:, 1], [spec['duration_s'] for spec in specs], rtol=0, atol=1e-8)
     final_target = np.array([sine_reference(spec)[-1, 0] for spec in specs])
     full &= (metrics[:, 0] >= 0) & (abs(metrics[:, 8]+final_target) <= np.pi/2)
-    return dict(method=name, fitness=float(fitness(metrics)), count=len(metrics),
+    result=dict(method=name, fitness=float(fitness(metrics,fitness_config)), count=len(metrics),
                 survived=int(full.sum()), successes=int(metrics[:, 5].sum()),
                 mean_rmse_deg=float(np.rad2deg(metrics[:, 2]).mean()),
                 worst_rmse_deg=float(np.rad2deg(metrics[:, 2]).max()),
                 mean_in_band_fraction=float(metrics[:, 6].mean()),
                 mean_velocity_rmse_rad_s=float(metrics[:, 7].mean()))
+    if fitness_config is not None:
+        result.update(mean_rate_hz=metrics[:,11:13].mean(axis=0).tolist(),
+            max_rate_hz=metrics[:,11:13].max(axis=0).tolist(),
+            both_active=int(np.all(metrics[:,9:11]>0,axis=1).sum()),per_frequency=[])
+        freq=np.array([1/s['period_s'] for s in specs])
+        for f in np.unique(freq):
+            mask=freq==f;m=metrics[mask]
+            result['per_frequency'].append(dict(frequency_hz=float(f),cases=len(m),
+                fitness=fitness(m,fitness_config),successes=int(m[:,5].sum()),survived=int(full[mask].sum()),
+                mean_rmse_deg=float(np.rad2deg(m[:,2]).mean()),
+                mean_in_band_fraction=float(m[:,6].mean()),
+                mean_rate_hz=m[:,11:13].mean(axis=0).tolist(),max_rate_hz=m[:,11:13].max(axis=0).tolist()))
+    return result
 
 
-def train_mode(output, evaluator, center, tau, mode, settings):
+def train_mode(output, evaluator, center, tau, mode, settings, initialization=None):
     """Fine-tune one search subspace while retaining generation zero for validation."""
     output.mkdir(parents=True, exist_ok=False)
     genome = evaluator.genome
@@ -106,6 +121,11 @@ def train_mode(output, evaluator, center, tau, mode, settings):
                                                       settings['validation_every'])}
     initial_score, initial_metrics = evaluator.evaluate([center], 'validation', tau)
     winner = dict(score=float(initial_score[0]), unit=center.copy(), generation=0, individual=0)
+    (output/'best_genomes').mkdir()
+    genome.save(output/'best_genomes/g0000_i000.json',center,current_tau_s=tau,mode=mode,
+                selected_generation=0,validation_fitness=winner['score'],
+                **(dict(fitness_version=FITNESS_VERSION,fitness_protocol=fitness_metadata({'fitness':evaluator.fitness_config}))
+                   if evaluator.fitness_config is not None else {}))
     validation_rows = [dict(generation=0, best_validation_fitness=winner['score'], selected_generation=0)]
     np.savez_compressed(output/'validation_000.npz', population=center[None], scores=initial_score,
                         metrics=initial_metrics)
@@ -127,6 +147,9 @@ def train_mode(output, evaluator, center, tau, mode, settings):
         np.savez_compressed(output/f'generation_{generation:03d}.npz', population=full,
                             search_population=population, scores=scores, metrics=metrics,
                             physical=np.array([np.r_[p, c.ravel()] for p, c in decoded]))
+        if generation==1:
+            np.savez_compressed(output/'initial_population.npz',population=full,search_population=population,
+                                physical=np.array([np.r_[p,c.ravel()] for p,c in decoded]))
         write_csv(output/'history.csv', history)
         write_json(output/'progress.json',dict(generation=generation,generations=settings['generations']))
         write_json(output/'resume.json', dict(generation=generation, rng_state=rng_state, history=history,
@@ -139,16 +162,25 @@ def train_mode(output, evaluator, center, tau, mode, settings):
             if val_scores[best] > winner['score']:
                 winner.update(score=float(val_scores[best]), unit=full[best].copy(), generation=generation,
                               individual=best)
+                genome.save(output/'best_genomes'/f'g{generation:04d}_i{best:03d}.json',winner['unit'],
+                            current_tau_s=tau,mode=mode,selected_generation=generation,
+                            validation_fitness=winner['score'],
+                            **(dict(fitness_version=FITNESS_VERSION,fitness_protocol=fitness_metadata({'fitness':evaluator.fitness_config}))
+                            if evaluator.fitness_config is not None else {}))
             validation_rows.append(dict(generation=generation, best_validation_fitness=float(val_scores[best]),
                                         selected_generation=winner['generation']))
             write_csv(output/'validation_history.csv', validation_rows)
             genome.save(output/'best_genome.json', winner['unit'], current_tau_s=tau, mode=mode,
                          selected_generation=winner['generation'], individual=winner['individual'],
-                         validation_fitness=winner['score'])
+                         validation_fitness=winner['score'],
+                         **(dict(fitness_version=FITNESS_VERSION,fitness_protocol=fitness_metadata({'fitness':evaluator.fitness_config}))
+                            if evaluator.fitness_config is not None else {}))
 
     center_search = center[indices]
-    rng = np.random.default_rng(settings['seed']+1000)
-    candidates = reflect(center_search+rng.normal(0, .012, (settings['population']-1, len(indices))))
+    candidates=None
+    if initialization is None:
+        rng = np.random.default_rng(settings['seed']+1000)
+        candidates = reflect(center_search+rng.normal(0, .012, (settings['population']-1, len(indices))))
     schedule = Schedule(settings['sigma_start'], settings['sigma_end'],
                         settings['mutation_probability'], settings['mutation_probability'])
     optimize(center_search, evaluate, size=settings['population'], generations=settings['generations'],
@@ -173,16 +205,19 @@ def load_inputs(config, genome_path=None):
     for key,minimum in [('population',3),('generations',1),('seed',0),('validation_every',1)]:
         if type(settings[key]) is not int or settings[key]<minimum:raise ValueError(f'Invalid {key}')
     Schedule(settings['sigma_start'],settings['sigma_end'],settings['mutation_probability'],settings['mutation_probability'])
+    if 'fitness' in spec:fitness_parameters(spec)
+    if spec.get('initial_population') not in (None,{'method':'abc_mixture_v1','sigma':.1}):
+        raise ValueError('Unknown initial_population; supported: abc_mixture_v1, sigma=0.1')
     trajectory_banks(spec['banks'])
     return spec,path,genome,unit,tau
 
 
-def evaluate(genome, unit, banks, tau, workers=1):
+def evaluate(genome, unit, banks, tau, workers=1, fitness_config=None):
     reports={};arrays={}
-    with Evaluator(genome,banks,workers) as evaluator:
+    with Evaluator(genome,banks,workers,fitness_config) as evaluator:
         for name in ('training','validation','test'):
             _,metrics=evaluator.evaluate([unit],name,tau)
-            arrays[name]=metrics[0];reports[name]=summarize(name,metrics[0],banks[name])
+            arrays[name]=metrics[0];reports[name]=summarize(name,metrics[0],banks[name],fitness_config)
     return reports,arrays
 
 
@@ -198,14 +233,20 @@ def train(config, output, genome_path=None, *, workers=1, overrides=None, mode=N
     Schedule(settings['sigma_start'],settings['sigma_end'],settings['mutation_probability'],settings['mutation_probability'])
     if type(workers) is not int or workers<1:raise ValueError('workers must be positive')
     banks=trajectory_banks(spec['banks']);hashes=source_hashes()
+    fit=fitness_parameters(spec) if 'fitness' in spec else None
+    fitness_version=FITNESS_VERSION if fit is not None else 'D_tracking_v1'
+    columns=ACTIVITY_METRIC_COLUMNS if fit is not None else METRIC_COLUMNS
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     shutil.copy2(path,output/'parent_genome.json')
     write_json(output/'config.json',spec);write_json(output/'banks.json',banks)
-    provenance=dict(model=MODEL,fitness_version='D_tracking_v1',dt_ms=.1,sources=hashes,
+    provenance=dict(model=MODEL,fitness_version=fitness_version,dt_ms=.1,sources=hashes,
         parent_sha256=file_hash(path),configuration_sha256=file_hash(output/'config.json'),
         workers=workers,python=platform.python_version(),libraries={k:version(k) for k in ('numpy','numba')},
         selection='validation only, including generation zero; tests never select',
         initial_population='center + reflected Gaussian sigma=0.012, PCG64(seed+1000); all M-1 candidates supplied to legacy GA')
+    if fit is not None:provenance['fitness_protocol']=fitness_metadata(spec)
+    if spec.get('initial_population'):
+        provenance['initial_population']='PCG64(seed); reflected Gaussian sigma=0.1; row 0 exact parent; last max(1,M//4) rows uniform [0,1]'
     write_json(output/'provenance.json',provenance)
     with zipfile.ZipFile(output/'source_snapshot.zip','w',zipfile.ZIP_DEFLATED) as z:
         for name in hashes:z.write(ROOT/name,name)
@@ -216,19 +257,21 @@ def train(config, output, genome_path=None, *, workers=1, overrides=None, mode=N
     state=dict(status='running',mode=spec['mode'],training=settings)
     write_json(output/'status.json',state)
     try:
-        with Evaluator(genome,banks,workers) as evaluator:
-            winner=train_mode(output/'training',evaluator,unit,tau,spec['mode'],settings)
+        with Evaluator(genome,banks,workers,fit) as evaluator:
+            winner=train_mode(output/'training',evaluator,unit,tau,spec['mode'],settings,spec.get('initial_population'))
             reports={}
             for name in ('training','validation','test'):
                 scores,metrics=evaluator.evaluate([winner],name,tau)
-                reports[name]=summarize(name,metrics[0],banks[name])
-                np.savez_compressed(output/f'{name}_metrics.npz',scores=scores,metrics=metrics[0],columns=METRIC_COLUMNS)
+                reports[name]=summarize(name,metrics[0],banks[name],fit)
+                np.savez_compressed(output/f'{name}_metrics.npz',scores=scores,metrics=metrics[0],columns=columns)
         selection=read(output/'training/selection.json')
         genome.save(output/'best_genome.json',winner,current_tau_s=tau,mode=spec['mode'],
-                    training=settings,source_parent_sha256=file_hash(path),selection=selection,fitness_version='D_tracking_v1')
+                    training=settings,source_parent_sha256=file_hash(path),selection=selection,fitness_version=fitness_version,
+                    **(dict(fitness_protocol=fitness_metadata(spec)) if fit is not None else {}))
         if source_hashes()!=hashes:raise ValueError('Sources changed during training')
         result=dict(status='completed',mode=spec['mode'],training=settings,selected_generation=selection['generation'],
                     validation_fitness=selection['score'],banks=reports,test_used_for_selection=False)
+        if fit is not None:result.update(fitness_version=fitness_version,fitness_protocol=fitness_metadata(spec))
         write_json(output/'result.json',result);state.update(status='completed')
     except BaseException as error:
         state.update(status='failed',error=repr(error));raise
@@ -296,8 +339,10 @@ def main(argv=None):
             from .figures import simulate_figure
             result=simulate_figure(path,sine_case(**spec['example']),args.output,tau_s=tau)
         else:
-            reports,arrays=evaluate(genome,unit,banks,tau,args.workers)
-            result=dict(genome_sha256=file_hash(path),banks=reports,model=MODEL,fitness_version='D_tracking_v1')
+            fit=fitness_parameters(spec) if 'fitness' in spec else None
+            reports,arrays=evaluate(genome,unit,banks,tau,args.workers,fit)
+            result=dict(genome_sha256=file_hash(path),banks=reports,model=MODEL,
+                        fitness_version=FITNESS_VERSION if fit is not None else 'D_tracking_v1')
             if args.output is not None:
                 args.output.mkdir(parents=True,exist_ok=False)
                 write_json(args.output/'evaluation.json',result)

@@ -1,0 +1,14 @@
+{
+  "genome_sha256": "6f282c1abb5a74ed9d59e9930d3349261104e742073acdd20c765af714c6a569",
+  "test_indices": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24
+  ],
+  "selection": "first test replicate of each frequency; no success filtering",
+  "trace_metrics_exact": true
+}

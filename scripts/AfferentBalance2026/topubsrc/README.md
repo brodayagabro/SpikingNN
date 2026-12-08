@@ -69,6 +69,25 @@ Detailed banks, initial populations, gene constraints, fitness, individual
 stage commands and full result tables are in [A README](A_balance/README.md),
 [B README](B_balance/README.md) and [C README](C_setpoint/README.md).
 
+A separate [1000-generation comparison](C_setpoint/README.md#controlled-comparison-1000-versus-500-generations)
+repeats C3/C4/C5 independently from their original parents. C3 improves test
+fitness and success, with slightly lower validation fitness; C4/C5 lose test
+fitness and success. Its configurations and portable genomes are in
+`C_setpoint/configs/budget1000/` and `C_setpoint/genomes/budget1000/`.
+The selected chain above is retained.
+
+An archived direct-parent study compares C3/C4/C5 from copied final A and B
+controllers, independently for each range. Its six branches use populations
+10–50 (step 5), generations 100–1000 (step 50), seed 42 and mutation
+probability 0.3: 1026 trainings. It selects five unique winners per branch
+by validation and reports test performance and trajectories at multiple
+target angles. See the [C protocol](C_setpoint/README.md#direct-c3c4c5-learning-from-a-and-b)
+for commands, initialization, frozen source snapshots and oscillation diagnostics.
+The first attempt was stopped after 156/1026 runs and remains archived.
+The later study with neuromuscular weights 0≤w≤0.02 was removed at the user's
+request on 3 December 2026, together with its configurations, results, logs
+and activity figures. The selected sequential chain and its genomes are retained.
+
 ## Repeat selected training
 
 Use a new output directory for each calculation. These commands repeat the

@@ -1,0 +1,32 @@
+[
+  {
+    "source_file": "source_A.json",
+    "source_sha256": "6b295f8554450a2891dc65cdd56fe740a24560287ff3508b6cfd21f01ed508ba",
+    "genome_file": "00_initial_D.json",
+    "genome_sha256": "0f3a1cee2699de37e4636e5283f65953cebd9d77cf2a35a2f06bba599472dafd",
+    "source_experiment": "A_balance",
+    "physical_genes_byte_identical": true,
+    "free_coordinates": 54,
+    "maximum_command_roundoff": 0.0
+  },
+  {
+    "source_file": "source_B.json",
+    "source_sha256": "5d0fe609ca2a664d2bcce14076120b8d2aaf8a43f05510795e8505e5173ec952",
+    "genome_file": "00_initial_D.json",
+    "genome_sha256": "046d898d770357b68c6405d0decc06dbfcbb2e42f509e4778761c1d5f3f512ec",
+    "source_experiment": "B_balance",
+    "physical_genes_byte_identical": true,
+    "free_coordinates": 54,
+    "maximum_command_roundoff": 0.0
+  },
+  {
+    "source_file": "source_C.json",
+    "source_sha256": "014a9ceb210e083092e4aefac7ddc0e8bdab5283cd739abf1cacea84f14ee437",
+    "genome_file": "00_initial_D.json",
+    "genome_sha256": "6d7cd54caebbf5e989ee2030d0b645590d7fdb7ad1e1599f842729bdcea3e865",
+    "source_experiment": "C_setpoint",
+    "physical_genes_byte_identical": true,
+    "free_coordinates": 54,
+    "maximum_command_roundoff": 1.4921397450962104e-13
+  }
+]

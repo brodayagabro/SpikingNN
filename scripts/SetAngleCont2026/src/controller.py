@@ -20,7 +20,8 @@ class AngleController:
     initial_angle_deg, initial_velocity_rad_s : float
         Initial limb angle relative to the unstable vertical and angular speed.
     target_angle_deg : float
-        Desired angle within the calibrated interval [-45, 45] degrees.
+        Desired angle within the genome's command domain (legacy +/-45,
+        transferred A/B/C controllers +/-50 degrees).
     current_tau_s : float, optional
         First-order current smoothing time; zero applies commands immediately.
         By default use the saved D setting.
@@ -30,6 +31,8 @@ class AngleController:
                  target_angle_deg=0., current_tau_s=None):
         """Load a portable solution and explicitly initialize all dynamic state."""
         cfg, self._physical, self._coefficients, saved_tau, _ = load_solution(genome_path)
+        self._target_limit=float(cfg.data['trajectory'].get('angle_limit_deg',45.))
+        if not 0<self._target_limit<90:raise ValueError('Invalid target angle limit')
         self._mechanics = cfg.mechanics.copy()
         self._tau = saved_tau if current_tau_s is None else float(current_tau_s)
         if not np.isfinite(self._tau) or self._tau < 0:
@@ -45,8 +48,8 @@ class AngleController:
     def target_angle_deg(self, value):
         """Accept a finite desired angle inside the calibrated command domain."""
         value = float(value)
-        if not np.isfinite(value) or abs(value) > 45:
-            raise ValueError('target_angle_deg must be inside [-45, 45] degrees')
+        if not np.isfinite(value) or abs(value) > self._target_limit:
+            raise ValueError(f'target_angle_deg must be inside +/-{self._target_limit:g} degrees')
         self._target = value
 
     def reset(self, initial_angle_deg=0., initial_velocity_rad_s=0., target_angle_deg=0.):

@@ -9,7 +9,7 @@ from .trajectory import replay,METRIC_COLUMNS,DT_S
 from .dynamics import TRACE_COLUMNS
 
 
-def plot_activity(result, title='D trajectory'):
+def plot_activity(result, title='D trajectory',current_units='nA'):
     """Plot the full motion and a 100 ms voltage detail without decimating spikes."""
     t=result['trace'];ref=result['reference'];commands=result['commands']
     neuron_window=t[:,0]>=max(t[0,0],t[-1,0]-.1)
@@ -27,7 +27,7 @@ def plot_activity(result, title='D trajectory'):
         for k,receptor in enumerate(('Ia','II','Ib')):
             ax[3,i].plot(t[:,0],t[:,11+3*i+k],label=receptor)
     for axis,panel_title,ylabel in [(ax[1,0],'Muscle forces','N'),(ax[1,1],'Neurons: last 100 ms','mV'),
-                              (ax[2,0],'Calcium','Model units'),(ax[2,1],'Command currents','nA'),
+                              (ax[2,0],'Calcium','Model units'),(ax[2,1],'Command currents',current_units),
                               (ax[3,0],'Flexor afferents','Model units'),(ax[3,1],'Extensor afferents','Model units')]:
         axis.set(title=panel_title,ylabel=ylabel)
     for axis in ax.flat:
@@ -42,7 +42,7 @@ def simulate_figure(path,spec,output,tau_s=None):
     tau=saved_tau if tau_s is None else tau_s
     result=replay(p,c,cfg.mechanics,spec,tau_s=tau,stride=1)
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
-    fig=plot_activity(result,Path(path).name)
+    fig=plot_activity(result,Path(path).name,cfg.data['trajectory'].get('current_units','nA'))
     fig.savefig(output/'activity.png',dpi=140);plt.close(fig)
     np.savez_compressed(output/'activity.npz',**result,trace_columns=TRACE_COLUMNS,metric_columns=METRIC_COLUMNS)
     spikes=(result['trace'][:,19:21]>0).sum(axis=0)

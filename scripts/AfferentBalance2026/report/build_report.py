@@ -316,10 +316,10 @@ def render(data):
          '/'.join(f'{x:.2f}' for x in r['statistics']['test']['rates_mean']),
          '/'.join(f'{x:.1f}' for x in r['statistics']['test']['rates_max']),
          f"{r['statistics']['test']['both_active']}/{r['statistics']['test']['cases']}"] for r in stages])
-    inputs=table(['Этап','θ₀; ω₀','Банк train/val/test','Seed банков'],[
+    inputs=table(['Этап','θ₀; ω₀','Эпизодов train / val / test','Seed банка train','Seed банка val','Seed банка test'],[
         [r['id'],f"±{r['simulation']['initial_conditions']['angle_range_deg'][1]:g}°; ±{r['simulation']['initial_conditions']['speed_range_rad_s'][1]:g}",
          '/'.join(str(r['statistics'][n]['cases']) for n in ('training','validation','test')),
-         '/'.join(str(r['simulation']['bank_seeds'][n]) for n in ('training','validation','test'))]
+         *[r['simulation']['bank_seeds'][n] for n in ('training','validation','test')]]
         for r in stages])
     source=(HERE/'report_template.md').read_text()
     for key,value in [('RESULTS',results),('ACTIVITY',activity),('BANKS',inputs)]:source=source.replace('{{'+key+'}}',value)
