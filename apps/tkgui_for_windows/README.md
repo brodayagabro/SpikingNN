@@ -2,6 +2,28 @@
 
 ## Запуск
 
+В Bash из корня репозитория (Python 3.10+):
+
+```bash
+cd apps/tkgui_for_windows
+bash setup.bash --install
+python qtapp.py
+```
+
+`--install` устанавливает локальный SpikingNN с набором `[desktop]` (PyQt6,
+pyqtgraph, PyOpenGL и imageio-ffmpeg), а также PyInstaller. Скрипт использует
+`python` из текущего `PATH` или `python3`, если `python` не найден. Окружение
+не создаётся: при необходимости заранее активируйте своё venv/conda-окружение.
+Конкретный интерпретатор можно указать через `PYTHON`:
+
+```bash
+PYTHON=/path/to/venv/bin/python bash setup.bash --install
+/path/to/venv/bin/python qtapp.py
+```
+
+Обычная установка `pip install .` не включает PyQt6; для редактора нужен
+набор `[desktop]`, который устанавливает `setup.bash --install`.
+
 В PowerShell из корня репозитория (Python 3.10+):
 
 ```powershell
@@ -40,7 +62,26 @@ py -3.10 -m venv .venv
 
 Чтобы записать ролик, отметьте **В видео** в нужных окнах и нажмите **Видео MP4…**. Редактор записывает весь расчёт с выбранной скоростью в H.264, 1280×720, 30 кадров/с, сохраняя взаимное расположение отмеченных окон. Кодек FFmpeg входит в зависимости настольного редактора. **Экспорт данных…** сохраняет полные численные ряды в CSV или NPZ.
 
-## Сборка для Windows
+## Сборка через PyInstaller
+
+В Bash из каталога `apps/tkgui_for_windows`:
+
+```bash
+bash setup.bash --build
+# Установка зависимостей и сборка одной командой:
+bash setup.bash --install --build
+```
+
+`--build` использует тот же Python, проверяет импорты зависимостей и собирает
+приложение вместе с логотипами и FFmpeg. Сам по себе этот ключ ничего не
+устанавливает. Скрипт можно вызывать из любого каталога: результат всегда
+попадает в `apps/tkgui_for_windows/dist/SpikingNN_Simulator`, промежуточные
+файлы — в `apps/tkgui_for_windows/build`. Для переноса нужна вся папка
+`SpikingNN_Simulator`. На macOS PyInstaller также создаёт `.app`.
+Сборка предназначена для текущей ОС: для получения Windows `.exe`
+запускайте PyInstaller в Windows.
+
+### Windows / PowerShell
 
 Для сборки автономного приложения установите PyInstaller в это же окружение и из корня репозитория запустите:
 
