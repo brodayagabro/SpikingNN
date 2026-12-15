@@ -133,6 +133,106 @@ def test_multilimb_mode_and_network_only(tmp_path, editor, count):
     assert len(Simulation(loaded.config()).limbs) == count
 
 
+def test_source_duty_and_neuron_font(editor, monkeypatch, tmp_path):
+    pytest.importorskip("PyQt6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6 import QtWidgets as W
+    from apps.tkgui_for_windows.canvas import Canvas
+    from apps.tkgui_for_windows.inspector import Inspector
+
+    app = W.QApplication.instance() or W.QApplication([])
+    project = editor.Project()
+    project.duration = 20.
+    project.dt = 1.
+    neuron = project.add("neuron", 0, 0)
+    source = project.add("source", -200, 0)
+    source["signal"]["frequency"] = 100.
+    project.connect(source["id"], neuron["id"])
+    canvas = Canvas(project, False)
+    inspector = Inspector(canvas)
+    canvas.reload(project)
+    canvas.select(canvas.nodes[source["id"]])
+    wave = inspector.widget().findChild(W.QComboBox)
+    duty = next(b for b in inspector.widget().findChildren(W.QDoubleSpinBox) if b.suffix() == " %")
+    assert duty.isHidden()
+    wave.setCurrentIndex(wave.findData("square"))
+    assert not duty.isHidden() and duty.value() == 50
+    duty.setValue(20)
+    wave.setCurrentIndex(wave.findData("sine"))
+    assert duty.isHidden() and "duty" not in project.config()["simulation"]["input_currents"][0]
+    wave.setCurrentIndex(wave.findData("square"))
+    before_style = project.config()
+    canvas.select(canvas.nodes[neuron["id"]])
+    family = next(b for b in inspector.widget().findChildren(W.QComboBox) if b.itemText(0) == "По умолчанию")
+    family.setCurrentIndex(1)
+    for check in inspector.widget().findChildren(W.QCheckBox):
+        check.click()
+    path = tmp_path / "network.json"
+    project.save(path)
+    assert editor.read_json(path) == before_style
+    restored = editor.Project.load(path)
+    assert restored.nodes[neuron["id"]]["font_family"] == family.currentText()
+    assert restored.nodes[neuron["id"]]["bold"] and restored.nodes[neuron["id"]]["italic"]
+    assert restored.nodes[source["id"]]["signal"]["duty"] == .2
+    data = get_results(run_simulation(create_simulation(path)))
+    np.testing.assert_array_equal(data["Iapp"][:, 0], np.tile([8., 8.] + [-8.] * 8, 2))
+    canvas.scene().clearSelection()
+    inspector.close()
+    canvas.close()
+
+
+def test_neuron_color_on_map(editor, monkeypatch, tmp_path):
+    pytest.importorskip("PyQt6")
+    pytest.importorskip("pyqtgraph")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6 import QtCore as C, QtGui as G, QtWidgets as W
+    from apps.tkgui_for_windows.qtapp import SpikingNNApp
+
+    app = W.QApplication.instance() or W.QApplication([])
+    settings = C.QSettings(str(tmp_path / "theme.ini"), C.QSettings.Format.IniFormat)
+    window = SpikingNNApp(False, settings)
+    project = editor.Project()
+    node = project.add("neuron", 0, 0)
+    other = project.add("neuron", 120, 0)
+    path = tmp_path / "colors.json"
+    project.save(path)
+    kernel_json = path.read_bytes()
+    window.reset_project(editor.Project.load(path), path)
+    item = window.canvas.nodes[node["id"]]
+    window.canvas.select(item)
+    buttons = {b.text(): b for b in window.inspector.widget().findChildren(W.QPushButton)}
+    choose, reset = buttons["Выбрать…"], buttons["По теме"]
+    assert not reset.isEnabled()
+    monkeypatch.setattr(W.QColorDialog, "getColor", lambda *args: G.QColor())
+    choose.click()
+    assert not window.dirty
+    monkeypatch.setattr(W.QColorDialog, "getColor", lambda *args: G.QColor("#da5617"))
+    choose.click()
+    assert window.dirty and reset.isEnabled()
+    assert window.project.nodes[other["id"]]["color"] is None
+
+    for theme in ("light", "dark"):
+        window.theme_box.setCurrentIndex(window.theme_box.findData(theme))
+        for selected in (True, False):
+            item.setSelected(selected)
+            image = G.QImage(84, 84, G.QImage.Format.Format_RGB32)
+            painter = G.QPainter(image)
+            painter.translate(42, 42)
+            item.paint(painter, None, None)
+            painter.end()
+            assert image.pixelColor(42, 20).name() == "#da5617"
+    assert window.save()
+    assert path.read_bytes() == kernel_json
+    loaded = editor.Project.load(path.with_suffix(".layout.json"))
+    assert loaded.nodes[node["id"]]["color"] == "#da5617"
+    window.reset_project(loaded, path)
+    window.canvas.select(window.canvas.nodes[node["id"]])
+    reset = next(b for b in window.inspector.widget().findChildren(W.QPushButton) if b.text() == "По теме")
+    reset.click()
+    assert window.save() and editor.Project.load(path).nodes[node["id"]]["color"] is None
+    window.close()
+
+
 def test_gui_draw_select_run_and_logos(editor, monkeypatch, tmp_path):
     pytest.importorskip("PyQt6")
     pytest.importorskip("pyqtgraph")
@@ -148,6 +248,15 @@ def test_gui_draw_select_run_and_logos(editor, monkeypatch, tmp_path):
     app.processEvents()
     logos = [label for label in window.findChildren(W.QLabel) if label.accessibleName() in ("NeuroTechLab", "МФТИ / MIPT")]
     assert len(logos) == 2 and all(not label.pixmap().isNull() for label in logos)
+    assert all(window.statusBar().isAncestorOf(label) for label in logos)
+    bar, = window.findChildren(W.QToolBar)
+    assert bar.actions()[0].menu().title() == "Файл"
+    assert window.results_action in bar.actions() and not window.results_action.isEnabled()
+    options = next(a.menu() for a in bar.actions() if a.text() == "Параметры")
+    options.popup(window.mapToGlobal(C.QPoint(20, 20)))
+    app.processEvents()
+    assert all(field.isVisible() for field in (window.dt, window.duration, window.system_mode, window.theme_box))
+    options.hide()
     canvas = window.canvas
     left, right = C.QPoint(140, 170), C.QPoint(480, 170)
     button = C.Qt.MouseButton.LeftButton
@@ -198,6 +307,11 @@ def test_gui_draw_select_run_and_logos(editor, monkeypatch, tmp_path):
     loop.exec()
     assert window.process is None and not errors, errors
     assert window.progress_bar.isHidden() and not window.progress_timer.isActive()
+    assert window.tabs.currentIndex() == 1
+    assert window.results_action.isChecked()
+    next(a for a in bar.actions() if a.text() == "Карта сети").trigger()
+    assert window.tabs.currentIndex() == 0
+    window.results_action.trigger()
     assert window.tabs.currentIndex() == 1
     assert window.results.archive["V"].shape == (10, 2)
     assert window.results.archive["limb_0_afferents"].shape == (10, 6)

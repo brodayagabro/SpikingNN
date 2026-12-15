@@ -109,6 +109,7 @@ SCHEMA = {
                         ]},
                         "frequency": {"type": "number", "minimum": 0},
                         "phase": {"type": "number"},
+                        "duty": {"type": "number", "minimum": 0, "maximum": 1},
                         "noise": {
                             "type": "object",
                             "properties": {

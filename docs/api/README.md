@@ -222,6 +222,7 @@ Contains simulation results.
 |-----------|------|---------|-------------|
 | `frequency` | float | 1.0 | Frequency in Hz (for periodic signals) |
 | `phase` | float | 0.0 | Phase shift (radians or fraction 0-1) |
+| `duty` | float | 0.5 | Fraction of the square-wave period at +amplitude, from 0 to 1. The rest of the period uses −amplitude. Omitting this field preserves legacy samples at switching times. |
 | `neurons` | list | All input channels | Input channel indices, mapped to neurons by `Q_app` |
 
 ### Parameter Ranges
@@ -266,6 +267,7 @@ signals = {
     "type": "square",
     "amplitude": 10.0,
     "frequency": 1.0,
+    "duty": 0.2,       # +10 nA for 200 ms, then -10 nA for 800 ms
     "phase": 0.0,
     "neurons": [0]
 }

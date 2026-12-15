@@ -12,7 +12,6 @@ from PyQt6 import QtCore as C, QtWidgets as W
 
 from .project import AFFERENTS
 from .theme import THEMES
-from .result_pane import ResultPane, MOTION
 from .video import VideoExport
 
 LIMB_FIELDS = {
@@ -103,6 +102,8 @@ class ResultsView(W.QWidget):
                 pane.angle = pane.flex = pane.ext = None
 
     def split(self, pane, orientation, group=None):
+        from .result_pane import ResultPane
+
         parent = pane.parentWidget()
         index = parent.indexOf(pane)
         sizes = parent.sizes()
@@ -146,6 +147,8 @@ class ResultsView(W.QWidget):
             self.panes[0].close_action.setEnabled(False)
 
     def load(self, path, neurons, sources):
+        from .result_pane import ResultPane, MOTION
+
         self.close_archive()
         self.path = path
         self.archive = np.load(path, allow_pickle=False)

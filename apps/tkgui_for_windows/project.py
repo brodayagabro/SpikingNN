@@ -2,15 +2,11 @@
 import json
 import math
 import os
+import re
 from copy import deepcopy
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
-
-import numpy as np
-from SpikingNN import types2params
-from SpikingNN.schema import validate_config
-from SpikingNN.signals import configured_sources
 
 PRESETS = ("RS", "IB", "CH", "FS", "TC", "RZ", "LTS")
 MUSCLES = ("Сгибатель", "Разгибатель")
@@ -24,6 +20,8 @@ LINKS = {("neuron", "neuron"): "synapse", ("source", "neuron"): "current",
 
 
 def preset_values(preset):
+    from SpikingNN import types2params
+
     return {k: float(v[0]) for k, v in zip("abcd", types2params([preset]))}
 
 
@@ -55,7 +53,8 @@ class Project:
             i += 1
         node = dict(id=uuid4().hex, kind=kind, name=f"{KINDS[kind]} {i}", x=x, y=y)
         if kind == "neuron":
-            node.update(preset="RS", params=preset_values("RS"))
+            node.update(preset="RS", params=preset_values("RS"), color=None,
+                        font_family="", bold=False, italic=False)
         elif kind == "limb":
             node.update(mechanics=MECHANICS.copy(), flexor=MUSCLE.copy(), extensor=MUSCLE.copy())
         else:
@@ -85,6 +84,9 @@ class Project:
             self.edges.remove(item)
 
     def config(self):
+        import numpy as np
+        from SpikingNN.schema import validate_config
+
         neurons, sources, limbs = (self.group(k) for k in ("neuron", "source", "limb"))
         n = len(neurons)
         if not n:
@@ -121,6 +123,8 @@ class Project:
         currents = []
         for i, source in enumerate(sources):
             signal = dict(source["signal"], neurons=[i])
+            if signal["type"] != "square":
+                signal.pop("duty", None)
             if source["noise_enabled"]:
                 signal["noise"] = source["noise"].copy()
             currents.append(signal)
@@ -146,8 +150,9 @@ class Project:
         # A zero in a routing matrix cannot distinguish a muted link from no link.
         muted = [edge for edge in self.edges if edge.get("mask") == 0 or
                  (edge["kind"] != "synapse" and edge["weight"] == 0)]
+        layout_keys = ("id", "kind", "name", "x", "y", "color", "font_family", "bold", "italic")
         graph = dict(version=1, simulation=path.name, mode=self.mode,
-                     nodes=[{k: node[k] for k in ("id", "kind", "name", "x", "y")}
+                     nodes=[{k: node[k] for k in layout_keys if node.get(k) is not None}
                             for node in self.nodes.values()],
                      muted_edges=[{k: e[k] for k in ("source", "target", "channel", "weight")} for e in muted],
                      source_noise=[s["noise"] if not s["noise_enabled"] else None for s in self.group("source")])
@@ -200,6 +205,16 @@ class Project:
                         node[key] = pos[key]
                     if kind != "limb":
                         node["name"] = pos["name"]
+                    if kind == "neuron":
+                        color = pos.get("color")
+                        if color is not None and (not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color)):
+                            raise ValueError(f"Для нейрона «{node['name']}» нужен цвет в формате #RRGGBB.")
+                        node["color"] = color
+                        for key in ("font_family", "bold", "italic"):
+                            value = pos.get(key, node[key])
+                            if not isinstance(value, type(node[key])):
+                                raise ValueError(f"Недопустимый параметр шрифта {key} у нейрона «{node['name']}».")
+                            node[key] = value
             project.nodes = {n["id"]: n for n in project.nodes.values()}
             for edge in project.edges:
                 for key in ("source", "target"):
@@ -221,6 +236,10 @@ class Project:
     @classmethod
     def from_config(cls, config):
         """Импорт JSON ядра или сети, сохранённой прежним Tk-редактором."""
+        import numpy as np
+        from SpikingNN.schema import validate_config
+        from SpikingNN.signals import configured_sources
+
         project = cls()
         if "N" in config:
             n = config["N"]

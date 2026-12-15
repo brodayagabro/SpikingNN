@@ -17,6 +17,8 @@ Example:
     >>> signal = generate_signal(params, duration=1000.0, dt=0.1)
 """
 
+from numbers import Real
+
 import numpy as np
 from .schema import ValidationError
 
@@ -49,6 +51,7 @@ def generate_signal(params: dict, duration: float, dt: float) -> np.ndarray:
             - type: Signal type (required): "constant", "sine", "square", "ramp", "noise"
             - amplitude: Signal amplitude in nA (required)
             - frequency: Signal frequency in Hz (for periodic signals)
+            - duty: Fraction of a square-wave period at +amplitude (0 to 1)
             - phase: Phase shift in radians (for periodic signals, default: 0)
                      Or phase as a fraction of period (0 to 1)
         duration: Signal duration in ms
@@ -86,9 +89,17 @@ def generate_signal(params: dict, duration: float, dt: float) -> np.ndarray:
         t_seconds = t / 1000.0
         return amplitude * np.sin(2 * np.pi * frequency * t_seconds + phase_rad)
     elif signal_type == "square":
-        # Convert t from ms to seconds for frequency in Hz
-        t_seconds = t / 1000.0
-        return amplitude * np.sign(np.sin(2 * np.pi * frequency * t_seconds + phase_rad))
+        if "duty" not in params:
+            # Preserve the original samples at switching times in older projects.
+            return amplitude * np.sign(np.sin(2 * np.pi * frequency * (t / 1000.0) + phase_rad))
+        duty = params["duty"]
+        if isinstance(duty, bool) or not isinstance(duty, Real) or not 0 <= duty <= 1:
+            raise ValidationError("duty must be between 0 and 1", field="duty")
+        offset = phase if 0 <= phase <= 1 else phase_rad / (2 * np.pi)
+        cycles = frequency * t / 1000.0 + offset
+        # Compare absolute cycle positions to avoid subtracting the integer part at an edge.
+        high = cycles < np.floor(cycles) + duty
+        return np.where(high, amplitude, -amplitude)
     elif signal_type == "ramp":
         return np.linspace(0, amplitude, len(t))
     elif signal_type == "noise":

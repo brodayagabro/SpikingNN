@@ -48,6 +48,9 @@ if sys.version_info < (3, 10):
     sys.exit("Для настольного редактора требуется Python 3.10+.")
 print(sys.executable)
 ')
+if command -v cygpath >/dev/null 2>&1; then
+    python_cmd=$(cygpath -u "${python_cmd%$'\r'}")
+fi
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(cd -- "$script_dir/../.." && pwd)
 cd -- "$script_dir"
@@ -79,17 +82,6 @@ PY
         printf 'Подготовьте это окружение: bash "%s/setup.bash" --install\n' "$script_dir" >&2
         exit 1
     fi
-    # jsonschema's optional IRI validator needs its .lark grammar at runtime.
-    "$python_cmd" -m PyInstaller --noconfirm --clean --onedir --windowed \
-        --name SpikingNN_Simulator \
-        --distpath dist --workpath build --specpath build \
-        --paths "$repo_dir" --paths "$repo_dir/src" \
-        --icon "$script_dir/artificial-intelligence.ico" \
-        --add-data "$script_dir/assets:assets" \
-        --collect-all imageio_ffmpeg \
-        --collect-data rfc3987_syntax \
-        --hidden-import PyQt6.QtOpenGLWidgets \
-        --exclude-module PySide6 --exclude-module PyQt5 --exclude-module PySide2 \
-        qtapp.py
+    "$python_cmd" -m PyInstaller --noconfirm desktop.spec
     printf 'Сборка готова: %s/dist/SpikingNN_Simulator\n' "$script_dir"
 fi

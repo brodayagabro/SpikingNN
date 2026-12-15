@@ -1,4 +1,6 @@
 import numpy as np
+import pytest
+from SpikingNN.schema import ValidationError
 from SpikingNN.signals import generate_signal
 
 def test_constant_signal():
@@ -18,6 +20,20 @@ def test_square_signal():
     signal = generate_signal(params, duration=10.0, dt=0.1)
     assert signal.shape == (100,)
     assert set(np.unique(signal)).issubset({-3.0, 0.0, 3.0})
+
+
+def test_square_duty_and_phase():
+    params = dict(type="square", amplitude=3., frequency=100., duty=.2)
+    expected = np.tile([3., 3.] + [-3.] * 8, 3)
+    np.testing.assert_array_equal(generate_signal(params, 30, 1), expected)
+    for phase in (.25, np.pi / 2):
+        shifted = generate_signal(dict(params, phase=phase), 30, .5)
+        np.testing.assert_array_equal(shifted, np.roll(expected.repeat(2), -5))
+    for duty, level in ((0, -3.), (1, 3.)):
+        assert np.all(generate_signal(dict(params, duty=duty), 30, 1) == level)
+    for duty in (-.1, 1.1, True, None, float("nan")):
+        with pytest.raises(ValidationError, match="duty"):
+            generate_signal(dict(params, duty=duty), 30, 1)
 
 def test_ramp_signal():
     params = {"type": "ramp", "amplitude": 10.0}

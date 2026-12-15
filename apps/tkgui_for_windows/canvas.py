@@ -50,14 +50,32 @@ class NodeItem(W.QGraphicsItem):
         rect = self.boundingRect().adjusted(2, 2, -2, -2)
         colors = self.view.colors
         color = G.QColor(colors[kind])
-        painter.setBrush(G.QColor(colors["selected" if self.isSelected() else "panel"]))
+        fill = G.QColor(colors["selected" if self.isSelected() else "panel"])
+        text_color = G.QColor(colors["text"])
+        if kind == "neuron" and self.node.get("color"):
+            fill = G.QColor(self.node["color"])
+            # Compare black and white text against the fill in linear sRGB.
+            rgb = (fill.redF(), fill.greenF(), fill.blueF())
+            luminance = sum(weight * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)
+                            for weight, v in zip((.2126, .7152, .0722), rgb))
+            text_color = G.QColor("black" if luminance > .179 else "white")
+            if self.isSelected():
+                color = G.QColor(colors["text"])
+        painter.setBrush(fill)
         painter.setPen(G.QPen(color, 2.8 if self.isSelected() else 1.25))
         painter.drawPath(self.shape())
         if kind == "limb":
             mechanics = self.node["mechanics"]
             draw_limb(painter, rect.adjusted(6, 6, -6, -24), mechanics, mechanics["q0"], colors)
             rect.setTop(rect.bottom() - 24)
-        painter.setPen(G.QColor(colors["text"]))
+        painter.setPen(text_color)
+        if kind == "neuron":
+            font = painter.font()
+            if self.node["font_family"]:
+                font.setFamily(self.node["font_family"])
+            font.setBold(self.node["bold"])
+            font.setItalic(self.node["italic"])
+            painter.setFont(font)
         text = G.QFontMetricsF(painter.font()).elidedText(self.node["name"], Qt.TextElideMode.ElideRight, rect.width()-10)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 

@@ -1,5 +1,5 @@
 """Редактирование свойств выбранного объекта."""
-from PyQt6 import QtCore as C, QtWidgets as W
+from PyQt6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .canvas import EdgeItem, NodeItem
 from .project import AFFERENTS, KINDS, MUSCLES, PRESETS, preset_values
@@ -85,6 +85,8 @@ class Inspector(W.QScrollArea):
 
             name.editingFinished.connect(rename)
             if node["kind"] == "neuron":
+                self.neuron_font(node)
+                self.neuron_color(node)
                 preset = W.QComboBox()
                 preset.addItems(PRESETS)
                 preset.setCurrentText(node["preset"])
@@ -119,6 +121,57 @@ class Inspector(W.QScrollArea):
                 self.form.addRow("Канал", W.QLabel(names[edge["channel"]]))
             self.field(edge, "weight", "Вес", 0 if edge["kind"] == "motor" else -1e9)
 
+    def neuron_font(self, node):
+        family = W.QComboBox()
+        family.setSizeAdjustPolicy(W.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        family.addItem("По умолчанию")
+        family.addItems(G.QFontDatabase.families())
+        if node["font_family"]:
+            family.setCurrentText(node["font_family"])
+        family.currentIndexChanged.connect(
+            lambda index: self.assign(node, "font_family", family.itemText(index) if index else ""))
+        self.form.addRow("Шрифт", family)
+        styles = W.QHBoxLayout()
+        for key, title in (("bold", "Жирный"), ("italic", "Курсив")):
+            check = W.QCheckBox(title)
+            check.setChecked(node[key])
+            check.toggled.connect(lambda checked, key=key: self.assign(node, key, checked))
+            styles.addWidget(check)
+        self.form.addRow(styles)
+
+    def neuron_color(self, node):
+        row = W.QHBoxLayout()
+        choose = W.QPushButton("Выбрать…")
+        reset = W.QPushButton("По теме")
+        row.addWidget(choose)
+        row.addWidget(reset)
+        self.form.addRow("Цвет нейрона", row)
+
+        def refresh():
+            color = node["color"]
+            reset.setEnabled(color is not None)
+            icon = G.QIcon()
+            if color:
+                swatch = G.QPixmap(16, 16)
+                swatch.fill(G.QColor(color))
+                icon = G.QIcon(swatch)
+            choose.setIcon(icon)
+
+        def set_color(value):
+            if value != node["color"]:
+                self.assign(node, "color", value)
+                refresh()
+
+        def pick():
+            initial = node["color"] or self.canvas.colors["panel"]
+            color = W.QColorDialog.getColor(G.QColor(initial), self, "Цвет нейрона")
+            if color.isValid():
+                set_color(color.name())
+
+        choose.clicked.connect(pick)
+        reset.clicked.connect(lambda: set_color(None))
+        refresh()
+
     def source(self, node):
         signal = node["signal"]
         wave = W.QComboBox()
@@ -134,10 +187,21 @@ class Inspector(W.QScrollArea):
         phase = self.field(signal, "phase", "Фаза, доля периода", min(0, signal["phase"]), max(1, signal["phase"]))
         if not 0 <= signal["phase"] <= 1:
             self.form.labelForField(phase).setText("Фаза (0–1 доля, иначе рад)")
+        duty = number(100 * signal.get("duty", .5), 0, 100)
+        duty.setSingleStep(1)
+        duty.setSuffix(" %")
+        duty.setToolTip("Доля периода на уровне +A. Остальное время ток равен −A.")
+        duty.valueChanged.connect(lambda value: self.assign(signal, "duty", value / 100))
+        self.form.addRow("Заполнение (duty)", duty)
+
         def periodic():
+            self.form.setRowVisible(duty, wave.currentData() == "square")
             for field in (frequency, phase):
                 field.setEnabled(wave.currentData() in ("sine", "square"))
+
         def change_wave():
+            if wave.currentData() == "square":
+                signal.setdefault("duty", .5)
             self.assign(signal, "type", wave.currentData())
             periodic()
         periodic()

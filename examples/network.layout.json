@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "simulation": "network.json",
+  "mode": "auto",
+  "nodes": [
+    {
+      "id": "5fe9971e7d2c48c4aa43ca9090f89c40",
+      "kind": "neuron",
+      "name": "Нейрон 1",
+      "x": -262.0,
+      "y": -115.0
+    },
+    {
+      "id": "142c38e15336436f819b94064e4b8331",
+      "kind": "neuron",
+      "name": "Нейрон 2",
+      "x": -37.0,
+      "y": 17.0
+    },
+    {
+      "id": "05d2b0f2c66a4918bc2c913546039d60",
+      "kind": "neuron",
+      "name": "Нейрон 3",
+      "x": 200.0,
+      "y": -81.0
+    },
+    {
+      "id": "923a553bcd8b46cbbc272caa78c878b3",
+      "kind": "neuron",
+      "name": "Нейрон 4",
+      "x": -67.0,
+      "y": -227.0
+    },
+    {
+      "id": "f6524ee0522d43a8b5c237df0624915a",
+      "kind": "neuron",
+      "name": "Нейрон 5",
+      "x": 243.0,
+      "y": 117.0
+    },
+    {
+      "id": "24703c73cc7e4d05925b5ca2c2939acb",
+      "kind": "source",
+      "name": "Источник 1",
+      "x": -407.0,
+      "y": -179.0
+    }
+  ],
+  "muted_edges": [],
+  "source_noise": [
+    {
+      "mean": 0.0,
+      "std": 1.0
+    }
+  ]
+}
