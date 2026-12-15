@@ -871,6 +871,9 @@ class Afferented_Limb:
             
         # Установка пороговой длины для афферентов на основе геометрии мышц
         self.Afferents.L_th = np.sqrt(self.Limb.a1**2 + self.Limb.a2**2)
+        # Optional per-muscle receptors; None preserves shared-model behavior.
+        self.Afferents_flexor = None
+        self.Afferents_extensor = None
         
         # Выходной вектор афферентов: [Ia_f, II_f, Ib_f, Ia_e, II_e, Ib_e]
         self.output = np.zeros(6)
@@ -929,18 +932,21 @@ class Afferented_Limb:
         L_ext = self.Limb.L(np.pi - q)
         v_ext = -self.Limb.h(L_ext, np.pi - q) * w
         
+        flexor_receptor = self.Afferents if self.Afferents_flexor is None else self.Afferents_flexor
+        extensor_receptor = self.Afferents if self.Afferents_extensor is None else self.Afferents_extensor
+
         # --- Сгибатель (Flexor) ---
         # Ia: первичные окончания веретен (скорость + длина)
-        self.output[0] = self.Afferents.Ia(v_flex, L_flex, self.Flexor.x)
+        self.output[0] = flexor_receptor.Ia(v_flex, L_flex, self.Flexor.x)
         # II: вторичные окончания веретен (длина)
-        self.output[1] = self.Afferents.II(L_flex, self.Flexor.x)
+        self.output[1] = flexor_receptor.II(L_flex, self.Flexor.x)
         # Ib: сухожильные органы Гольджи (сила)
-        self.output[2] = self.Afferents.Ib(self.F_flex)
+        self.output[2] = flexor_receptor.Ib(self.F_flex)
         
         # --- Разгибатель (Extensor) ---
-        self.output[3] = self.Afferents.Ia(v_ext, L_ext, self.Extensor.x)
-        self.output[4] = self.Afferents.II(L_ext, self.Extensor.x)
-        self.output[5] = self.Afferents.Ib(self.F_ext)
+        self.output[3] = extensor_receptor.Ia(v_ext, L_ext, self.Extensor.x)
+        self.output[4] = extensor_receptor.II(L_ext, self.Extensor.x)
+        self.output[5] = extensor_receptor.Ib(self.F_ext)
 
         if additional is not None:
             self.output += additional
