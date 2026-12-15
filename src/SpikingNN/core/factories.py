@@ -3,6 +3,7 @@
 Module containing factories for creating SpikingNN components.
 """
 
+from copy import deepcopy
 import json
 import os
 import numpy as np
@@ -174,10 +175,12 @@ class MuscleFactory(BaseFactory):
             params: Словарь с параметрами мышцы.
                 Поддерживаемые ключи:
                 - w: Вес синапса нейрон-мышца (default 0.5)
-                - N: Количество саркомеров/единиц (default 50)
+                - N: Вещественный множитель мышечной силы (default 50)
                 - A: Коэффициент силы (default 0.0074)
                 - tau_c: величина tau_c для сгибателя (default 39)
-                - tau_1: величина tau_1 для сгибателя (default 21)
+                - tau_1: время релаксации силы, мс (default 21)
+                - m: Hill activation exponent (default 2.5)
+                - k: Half-activation calcium concentration (default 0.75)
                 
         Returns:
             SimpleAdaptedMuscle: Инициализированный объект мышцы.
@@ -187,16 +190,18 @@ class MuscleFactory(BaseFactory):
         N = params.get('N', 50)
         A = params.get('A', 0.0074)
         
-        # В наших конфигах мы часто храним обратные величины (частоты) для удобства
-        tau_c = params.get('tau_c', params.get('tau_c', 39))
-        tau_1 = params.get('tau_1', params.get('tau_1', 21))
+        # JSON and the constructor use milliseconds; the object stores inverses.
+        tau_c = params.get('tau_c', 39)
+        tau_1 = params.get('tau_1', 21)
         
         muscle = SimpleAdaptedMuscle(
             w=w,
             N=N,
             A=A,
-            tau_c=tau_c,   # Конструктор ожидает частоту (1/ms), если передаем inv
-            tau_1=tau_1
+            tau_c=tau_c,
+            tau_1=tau_1,
+            m=params.get('m', 2.5),
+            k=params.get('k', 0.75)
         )
         
         return muscle
@@ -259,6 +264,7 @@ class LimbFactory(BaseFactory):
                 - w0: Начальная угловая скорость (рад/с) (default 0.0)
                 - a1: Точка крепления мышцы 1 (м) (default 0.06)
                 - a2: Точка крепления мышцы 2 (м) (default 0.007)
+                - gravity: Gravitational acceleration, m/s^2 (default 9.81)
             with_gr: Если True, создает экземпляр OneDOFLimb_withGR (с реакцией опоры).
             
         Returns:
@@ -275,10 +281,11 @@ class LimbFactory(BaseFactory):
             'a2': params.get('tendon_a2', 0.007)
         }
         
-        if with_gr:
-            return OneDOFLimb_withGR(**limb_params)
-        else:
-            return OneDOFLimb(**limb_params)
+        limb = (OneDOFLimb_withGR if with_gr else OneDOFLimb)(**limb_params)
+        if 'gravity' in params:
+            limb.g = params['gravity']
+            limb.own_T = 2*np.pi*np.sqrt(2*limb.ls/(3*limb.g))
+        return limb
 
     @staticmethod
     def create_standard_limb() -> OneDOFLimb:
@@ -356,11 +363,18 @@ class AfferentedLimbFactory(BaseFactory):
             if limb_mech is None or flexor is None or extensor is None:
                 raise ValueError("One of the limb components (mechanics, flexor, extensor) is None.")
                 
-            return Afferented_Limb(
+            limb = Afferented_Limb(
                 Limb=limb_mech,
                 Flexor=flexor,
                 Extensor=extensor
             )
+            # Keep the historical shared receptor unless a side is configured.
+            for side, parameters in limb_cfg.get('afferents', {}).items():
+                receptor = deepcopy(limb.Afferents)
+                for name, value in parameters.items():
+                    setattr(receptor, name, value)
+                setattr(limb, f'Afferents_{side}', receptor)
+            return limb
             
         except ValueError:
             # Пробрасываем наши кастомные ошибки дальше

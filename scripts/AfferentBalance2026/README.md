@@ -28,6 +28,7 @@ AfferentBalance2026/
 │   ├── requirements.txt      One environment for all Python workflows
 │   ├── model.py              Numba dynamics, episode metrics and fitness
 │   ├── genome.py             Genome schema and coordinate transforms
+│   ├── genome_to_api.py      Export saved A/B/C genomes to SpikingNN API JSON
 │   ├── evolution.py          Population construction and genetic optimization
 │   ├── progress.py           Generation and sweep progress displays
 │   ├── verify.py             Historical-run comparison utilities

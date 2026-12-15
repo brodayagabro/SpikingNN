@@ -27,6 +27,7 @@ to match the available CPU threads; use the pinned environment for exact checks.
 |---|---|
 | `model.py` | Numba dynamics, bank helpers, 13 episode metrics and fitness |
 | `genome.py` | Genome fields, bounds, fixed/mutable coordinates and portable JSON |
+| `genome_to_api.py` | Export a saved A/B/C genome to a SpikingNN API simulation JSON |
 | `evolution.py` | Initial populations, selection, crossover, mutation and training records |
 | `progress.py` | Generation and sweep progress displays |
 | `A_balance/` | Sequential upright-balance training |
@@ -142,6 +143,68 @@ python C_setpoint/src/figures.py --chain results/C_setpoint/reproduce --output r
 Retain console output by appending `> log/A_reproduce.log 2>&1` to a training
 command. Subprocess logs inside a sweep's `logs/` directory remain part of
 that self-contained run archive. Standalone console logs belong in `log/`.
+
+## Export a genome to the SpikingNN API
+
+The converter takes two positional arguments: the saved genome and the output
+API JSON. It uses the configuration embedded in the genome and does not need
+training results or nearby stage configuration files:
+
+```bash
+python genome_to_api.py A_balance/genomes/03_angles50.json results/api/A.json
+python genome_to_api.py B_balance/genomes/03_angles50.json results/api/B.json --angle-deg -20
+python genome_to_api.py C_setpoint/genomes/06_angles50.json results/api/C_target20.json --target-deg 20 --angle-deg -10
+```
+
+| Argument | Meaning | Default |
+|---|---|---|
+| `genome` | Portable A/B/C genome JSON, first positional argument | Required |
+| `output` | SpikingNN `fullsys` JSON, second positional argument | Required |
+| `--angle-deg` | Initial angle relative to upright, in degrees | `0` |
+| `--speed-rad-s` | Initial angular velocity | `0` |
+| `--target-deg` | Fixed target for C; must be zero for A/B | `0` |
+| `--duration-s` | Simulation duration in seconds, on the 0.1 ms grid | Saved genome setting, normally `10` |
+
+The JSON contains two neurons, one limb, all 52 physical parameters and the
+receptor constants. `W` uses `[target, source]`, `P` uses `[muscle, neuron]`, and
+the six `Q_aff` channels are Ia_F, II_F, Ib_F, Ia_E, II_E, Ib_E. Muscle `N`
+remains a real force multiplier; no rounding is performed. Muscle and synapse
+time constants stay in milliseconds. C's cubic coefficients are evaluated at
+`--target-deg` using the saved angular scale, producing two constant currents.
+Export again to select another target. A/B receive zero external current.
+An exactly upright balance controller may remain silent; use `--angle-deg -8`
+to observe its response to an initial perturbation.
+
+Conversion uses the existing standalone dependencies. Running the output through
+the API additionally requires **the updated SpikingNN checkout**: earlier API
+versions did not load muscle `m`/`k`, real-valued `N`, or separate afferent
+thresholds. From this directory within the SpikingNN repository:
+
+```bash
+python -m pip install -e ../../..
+python - <<'PY'
+import numpy as np
+from SpikingNN import create_simulation, run_simulation, get_results
+
+sim = create_simulation("results/api/C_target20.json")
+data = get_results(run_simulation(sim, progress=True))
+time_s = data["time"] / 1000
+theta_deg = np.rad2deg(data["limbs"]["limb"]["angle_q"] + np.pi/2)
+print("Final angle:", theta_deg[-1])
+PY
+```
+
+Omit the `signals` argument so the API uses the exported currents. Passing `{}`
+explicitly would replace them with zero. API angle `q` is `-pi/2 + theta`, and
+its time axis is in milliseconds. Extra traces include spikes, muscle calcium
+and activation, forces and six afferent signals. Initial states match standalone
+replay: `V=c`, `U=b*c`, zero muscle forces/calcium, synaptic currents and afferents.
+The API simulates one episode for the requested duration; it does not calculate
+the training fitness, apply the falling sentinel, or run the train/validation/test
+banks. Floating-point trajectories from NumPy and Numba need not be bit-identical.
+
+Check the converter, including API/Numba trajectory comparisons when SpikingNN
+is installed, with `python -m pytest -q tests/test_genome_to_api.py`.
 
 ## Historical files and Git policy
 

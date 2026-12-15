@@ -200,6 +200,40 @@ neurons while preserving the motoneuron presets.
 - `limbs` (list): List of Afferented_Limb objects (for fullsys)
 - `system` (MultiLimbSystem): Multi-limb system (for fullsys)
 
+### Trained muscle and afferent parameters
+
+Each limb's `flexor` and `extensor` objects accept `w`, `N`, `A`, `tau_c`,
+`tau_1`, `m`, and `k`. `N` is a real-valued force multiplier (at least 1),
+not a neuron count. `tau_c` and `tau_1` are times in milliseconds; the muscle
+object stores their reciprocals. Omitted `m` and `k` retain 2.5 and 0.75.
+`mechanics.gravity` optionally sets gravitational acceleration in m/s²
+(default 9.81); mass, length, attachment lengths and angular velocity use SI.
+
+Set independent receptor parameters through `afferents.flexor` and
+`afferents.extensor` within a limb, for example:
+
+```json
+"afferents": {
+  "flexor": {"L_th": 0.18, "F_th": 3.1},
+  "extensor": {"L_th": 0.20, "F_th": 3.4}
+}
+```
+
+`L_th` is a positive length in metres and `F_th` a positive force in newtons.
+Each receptor object also accepts `p_v`, `k_v`, `k_dI`, `k_dII`, `k_nI`,
+`k_nII`, `k_f`, `const_I`, and `const_II`. Omitted fields use the core defaults;
+unknown fields and nonfinite values are rejected. An omitted side continues to
+use the shared `limb.Afferents` object, preserving existing configurations.
+An explicit side is stored as `limb.Afferents_flexor` or
+`limb.Afferents_extensor` and evaluated for that muscle only. The initial
+six-channel output stays zero until the first simulation step.
+
+For AfferentBalance2026 genomes, use
+[`genome_to_api.py`](../../scripts/AfferentBalance2026/topubsrc/genome_to_api.py).
+Its first argument is the portable genome and its second is the output API
+JSON. See the [experiment export instructions](../../scripts/AfferentBalance2026/topubsrc/README.md#export-a-genome-to-the-spikingnn-api)
+for target angles, coordinate conversion and replay commands.
+
 ### `Results`
 
 Contains simulation results.

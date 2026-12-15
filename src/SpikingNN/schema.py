@@ -55,6 +55,18 @@ class SimulationError(Exception):
         self.timestep = timestep
 
 
+AFFERENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        **{name: {"type": "number", "exclusiveMinimum": 0}
+           for name in ("L_th", "F_th", "p_v")},
+        **{name: {"type": "number"}
+           for name in ("k_v", "k_dI", "k_dII", "k_nI", "k_nII", "k_f", "const_I", "const_II")},
+    },
+    "additionalProperties": False,
+}
+
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -153,6 +165,7 @@ SCHEMA = {
                             "mass": {"type": "number", "minimum": 0},
                             "length": {"type": "number", "minimum": 0},
                             "viscosity": {"type": "number", "minimum": 0},
+                            "gravity": {"type": "number", "exclusiveMinimum": 0},
                             "q0": {"type": "number"},
                             "w0": {"type": "number"},
                             "tendon_a1": {"type": "number", "minimum": 0},
@@ -163,20 +176,29 @@ SCHEMA = {
                         "type": "object",
                         "properties": {
                             "w": {"type": "number", "minimum": 0},
-                            "N": {"type": "integer", "minimum": 1},
+                            "N": {"type": "number", "minimum": 1},
                             "A": {"type": "number", "minimum": 0},
                             "tau_c": {"type": "number", "minimum": 0},
-                            "tau_1": {"type": "number", "minimum": 0}
+                            "tau_1": {"type": "number", "minimum": 0},
+                            "m": {"type": "number", "exclusiveMinimum": 0},
+                            "k": {"type": "number", "exclusiveMinimum": 0}
                         }
+                    },
+                    "afferents": {
+                        "type": "object",
+                        "properties": {side: AFFERENT_SCHEMA for side in ("flexor", "extensor")},
+                        "additionalProperties": False
                     },
                     "extensor": {
                         "type": "object",
                         "properties": {
                             "w": {"type": "number", "minimum": 0},
-                            "N": {"type": "integer", "minimum": 1},
+                            "N": {"type": "number", "minimum": 1},
                             "A": {"type": "number", "minimum": 0},
                             "tau_c": {"type": "number", "minimum": 0},
-                            "tau_1": {"type": "number", "minimum": 0}
+                            "tau_1": {"type": "number", "minimum": 0},
+                            "m": {"type": "number", "exclusiveMinimum": 0},
+                            "k": {"type": "number", "exclusiveMinimum": 0}
                         }
                     }
                 }
@@ -234,3 +256,16 @@ def validate_config(config: dict) -> None:
                     f"Duplicate limb name: {name}", path=("limbs", i, "name")
                 )
             seen.add(name)
+            # JSON parsers can accept NaN/Infinity; reject them for new fields too.
+            groups = [("mechanics", {"gravity"}), ("flexor", {"N", "m", "k"}),
+                      ("extensor", {"N", "m", "k"})]
+            for section, keys in groups:
+                for key in keys & limb.get(section, {}).keys():
+                    if not math.isfinite(limb[section][key]):
+                        raise ConfigurationError(f"{section}.{key} must be finite",
+                                                 path=("limbs", i, section, key))
+            for side, parameters in limb.get("afferents", {}).items():
+                for key, value in parameters.items():
+                    if not math.isfinite(value):
+                        raise ConfigurationError(f"afferents.{side}.{key} must be finite",
+                                                 path=("limbs", i, "afferents", side, key))
