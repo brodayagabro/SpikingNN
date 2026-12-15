@@ -103,6 +103,43 @@ def test_repository_two_limb_json_matches_editor(editor):
             np.testing.assert_allclose(actual["limbs"][limb][field], values)
 
 
+def test_import_muscle_multipliers_and_receptors(editor, monkeypatch, tmp_path):
+    pytest.importorskip("PyQt6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6 import QtWidgets as W
+    from apps.tkgui_for_windows.canvas import Canvas
+    from apps.tkgui_for_windows.inspector import Inspector
+
+    app = W.QApplication.instance() or W.QApplication([])
+    project = editor.Project()
+    project.add("neuron", 0, 0)
+    project.add("limb", 200, 0)
+    project.add("limb", 500, 0)
+    config = project.config()
+    first, second = config["limbs"]
+    first["flexor"]["N"] = 28.323952993435363
+    first["extensor"]["N"] = 18.75
+    first["afferents"] = {"flexor": {"L_th": .05}, "extensor": {"F_th": 2.3}}
+    second["afferents"] = {"flexor": {"k_v": .12}}
+    imported = editor.Project.from_config(config)
+    canvas = Canvas(imported, False)
+    inspector = Inspector(canvas)
+    canvas.reload(imported)
+    canvas.select(canvas.nodes[imported.group("limb")[0]["id"]])
+    assert imported.config()["limbs"] == config["limbs"]
+    fields = [label.buddy() for label in inspector.widget().findChildren(W.QLabel)
+              if label.text() == "Множитель силы N"]
+    assert len(fields) == 2
+    fields[1].setValue(12.375)
+    path = tmp_path / "edited.json"
+    imported.save(path)
+    first["extensor"]["N"] = 12.375
+    assert editor.Project.load(path).config()["limbs"] == config["limbs"]
+    canvas.scene().clearSelection()
+    inspector.close()
+    canvas.close()
+
+
 @pytest.mark.parametrize("count", [1, 2, 4])
 def test_multilimb_mode_and_network_only(tmp_path, editor, count):
     p = editor.Project()

@@ -136,8 +136,8 @@ class Project:
             raise ValueError("Для режима MultiLimb добавьте на карту хотя бы одну конечность.")
         config = dict(system_type=mode, network=network, simulation=simulation)
         if limbs:
-            config["limbs"] = [{k: node[k] for k in ("name", "mechanics", "flexor", "extensor")}
-                               for node in limbs]
+            limb_keys = ("name", "mechanics", "flexor", "extensor", "afferents")
+            config["limbs"] = [{k: node[k] for k in limb_keys if k in node} for node in limbs]
         validate_config(config)
         return config
 
@@ -297,6 +297,8 @@ class Project:
             node["name"] = limb.get("name", f"limb_{i}")
             for key in ("mechanics", "flexor", "extensor"):
                 node[key].update(limb.get(key, {}))
+            if "afferents" in limb:
+                node["afferents"] = deepcopy(limb["afferents"])
             if any(node["mechanics"][k] <= 0 for k in ("mass", "length")):
                 raise ValueError("Масса и длина стержня должны быть положительными.")
             if not (node["mechanics"]["tendon_a1"] or node["mechanics"]["tendon_a2"]):

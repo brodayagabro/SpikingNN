@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "simulation": "system_c_20deg.json",
+  "mode": "fullsys",
+  "nodes": [
+    {
+      "id": "e1f86fee6d0644cfb50d72c8dea222e2",
+      "kind": "neuron",
+      "name": "Нейрон 1",
+      "x": 0,
+      "y": 0,
+      "font_family": "",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "id": "ee02ffdeeb8b43178ea348bfaa27cd77",
+      "kind": "neuron",
+      "name": "Нейрон 2",
+      "x": 160.0,
+      "y": 0.0,
+      "font_family": "",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "id": "021859da63114045a983c3b34b3a07fa",
+      "kind": "source",
+      "name": "Источник 1",
+      "x": -210.0,
+      "y": 0.0
+    },
+    {
+      "id": "cd82edda29cc4d24a9dc9f38292113b1",
+      "kind": "source",
+      "name": "Источник 2",
+      "x": -210.0,
+      "y": 95.0
+    },
+    {
+      "id": "260b6ec772aa4910b96dd22970d8c0ef",
+      "kind": "limb",
+      "name": "limb",
+      "x": 0.0,
+      "y": 190.0
+    }
+  ],
+  "muted_edges": [],
+  "source_noise": [
+    {
+      "mean": 0.0,
+      "std": 1.0
+    },
+    {
+      "mean": 0.0,
+      "std": 1.0
+    }
+  ]
+}

@@ -16,15 +16,11 @@ class DecimalField(W.QDoubleSpinBox):
         return text.rstrip("0").rstrip(self.locale().decimalPoint())
 
 
-def number(value, minimum=-1e9, maximum=1e9, integer=False):
-    if integer:
-        field = W.QSpinBox()
-        field.setRange(int(minimum), int(maximum))
-    else:
-        field = DecimalField()
-        field.setDecimals(8)
-        field.setRange(minimum, maximum)
-        field.setSingleStep(.1)
+def number(value, minimum=-1e9, maximum=1e9):
+    field = DecimalField()
+    field.setDecimals(8)
+    field.setRange(minimum, maximum)
+    field.setSingleStep(.1)
     field.setKeyboardTracking(False)
     field.setValue(value)
     return field
@@ -47,8 +43,8 @@ class Inspector(W.QScrollArea):
         title.setWordWrap(True)
         self.form.addRow(title)
 
-    def field(self, values, key, label, minimum=-1e9, maximum=1e9, integer=False):
-        widget = number(values[key], minimum, maximum, integer)
+    def field(self, values, key, label, minimum=-1e9, maximum=1e9):
+        widget = number(values[key], minimum, maximum)
         widget.valueChanged.connect(lambda value: self.assign(values, key, value))
         self.form.addRow(label, widget)
         return widget
@@ -226,7 +222,7 @@ class Inspector(W.QScrollArea):
             self.field(node["mechanics"], key, label, low)
         for key, title in zip(("flexor", "extensor"), MUSCLES):
             self.title(title)
-            for k, label, low in (("w", "Вес входа w", 0), ("N", "Число единиц N", 1),
+            for k, label, low in (("w", "Вес входа w", 0), ("N", "Множитель силы N", 1),
                                   ("A", "Коэффициент A", 0), ("tau_c", "τc, мс", .000001),
                                   ("tau_1", "τ₁, мс", .000001)):
-                self.field(node[key], k, label, low, integer=(k == "N"))
+                self.field(node[key], k, label, low)
